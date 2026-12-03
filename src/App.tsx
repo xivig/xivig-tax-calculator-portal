@@ -1,10 +1,12 @@
 import {
+  Award,
   Calculator,
   CheckCircle2,
   Globe,
   Info,
   Menu,
   RotateCcw,
+  Scale,
   Search,
   Share2,
   ShieldCheck,
@@ -13,18 +15,24 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { DonutChart } from './components/DonutChart';
-import { InfoSections } from './components/InfoSections';
+import { InfoSections, type WorkedExamplePayload } from './components/InfoSections';
 import { SearchModal } from './components/SearchModal';
 import { ShareModal } from './components/ShareModal';
 import { SliderField } from './components/SliderField';
 import { formatINR, formatINRCompact, formatPercent } from './lib/formatters';
 import {
-  calculateNewRegimeTax,
+  compareTaxRegimes,
   FY_CONFIGS,
   getDefaultSalaryComponents,
+  type AgeGroup,
+  type EmploymentType,
   type FinancialYear,
+  type RegimeMode,
+  type TaxpayerType,
 } from './lib/taxEngine';
 import { UI_COPY, type Language } from './lib/translations';
+
+type InputTab = 'salary' | 'income' | 'deductions';
 
 const QUICK_PRESETS = [
   { label: '₹7.75L (Zero Tax)', ctc: 7_75_000 },
@@ -42,6 +50,10 @@ function parseInitialState() {
   const fy: FinancialYear =
     fyParam === '2024-25' || fyParam === '2025-26' || fyParam === '2026-27' ? fyParam : '2026-27';
 
+  const regimeParam = params.get('regime');
+  const regimeMode: RegimeMode =
+    regimeParam === 'compare' || regimeParam === 'old' || regimeParam === 'new' ? regimeParam : 'new';
+
   const rawSalary = Number(params.get('salary'));
   const ctc = Number.isFinite(rawSalary) && rawSalary >= 0 && params.has('salary') ? Math.round(rawSalary) : 10_00_000;
   const defaults = getDefaultSalaryComponents(ctc);
@@ -54,6 +66,7 @@ function parseInitialState() {
 
   return {
     fy,
+    regimeMode,
     ctc,
     monthlyEmployerNps: readOptInt('empNps', 0),
     employeePf: readOptInt('empPf', defaults.employeePf),
@@ -63,16 +76,114 @@ function parseInitialState() {
   };
 }
 
+function NumericRow({
+  id,
+  label,
+  value,
+  onChange,
+  hint,
+  max,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  onChange: (val: number) => void;
+  hint?: string;
+  max?: number;
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+        <label htmlFor={id} style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+          {label}
+        </label>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            background: '#ffffff',
+            border: '1px solid #cbd5e1',
+            borderRadius: '10px',
+            padding: '5px 10px',
+            width: '150px',
+          }}
+        >
+          <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b', marginRight: '6px' }}>₹</span>
+          <input
+            id={id}
+            type="number"
+            min={0}
+            max={max}
+            className="no-spinners"
+            value={value}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (raw === '') {
+                onChange(0);
+                return;
+              }
+              const parsed = Number(raw);
+              if (!Number.isNaN(parsed)) {
+                const clamped = max !== undefined ? Math.min(max, parsed) : parsed;
+                onChange(Math.max(0, Math.round(clamped)));
+              }
+            }}
+            style={{
+              width: '100%',
+              border: 'none',
+              outline: 'none',
+              background: 'transparent',
+              fontSize: '14px',
+              fontWeight: 700,
+              textAlign: 'right',
+              color: '#0f172a',
+            }}
+          />
+        </div>
+      </div>
+      {hint && <div style={{ fontSize: '11.5px', color: '#64748b' }}>{hint}</div>}
+    </div>
+  );
+}
+
 export function App() {
   const initial = useMemo(parseInitialState, []);
 
   const [fy, setFy] = useState<FinancialYear>(initial.fy);
+  const [regimeMode, setRegimeMode] = useState<RegimeMode>(initial.regimeMode);
+  const [inspectedRegime, setInspectedRegime] = useState<'new' | 'old'>('new');
+  const [activeTab, setActiveTab] = useState<InputTab>('salary');
+
+  // Basic Profile
+  const [taxpayerType, setTaxpayerType] = useState<TaxpayerType>('resident');
+  const [ageGroup, setAgeGroup] = useState<AgeGroup>('below60');
+  const [employmentType, setEmploymentType] = useState<EmploymentType>('salaried');
+
+  // Salary & CTC
   const [ctc, setCtc] = useState<number>(initial.ctc);
   const [monthlyEmployerNps, setMonthlyEmployerNps] = useState<number>(initial.monthlyEmployerNps);
   const [employeePf, setEmployeePf] = useState<number>(initial.employeePf);
   const [employerPf, setEmployerPf] = useState<number>(initial.employerPf);
   const [gratuity, setGratuity] = useState<number>(initial.gratuity);
   const [professionalTax, setProfessionalTax] = useState<number>(initial.professionalTax);
+
+  // Additional Income Sources
+  const [rentalIncome, setRentalIncome] = useState<number>(0);
+  const [letOutLoanInterest, setLetOutLoanInterest] = useState<number>(0);
+  const [interestIncome, setInterestIncome] = useState<number>(0);
+  const [businessIncome, setBusinessIncome] = useState<number>(0);
+  const [cryptoIncome, setCryptoIncome] = useState<number>(0);
+
+  // Old Regime Deductions
+  const [sec80C, setSec80C] = useState<number>(0);
+  const [sec80D, setSec80D] = useState<number>(0);
+  const [sec80CCD1B, setSec80CCD1B] = useState<number>(0);
+  const [homeLoanInterestSelf, setHomeLoanInterestSelf] = useState<number>(0);
+  const [hraExemption, setHraExemption] = useState<number>(0);
+  const [ltaExemption, setLtaExemption] = useState<number>(0);
+  const [sec80E, setSec80E] = useState<number>(0);
+  const [sec80G, setSec80G] = useState<number>(0);
+  const [sec80TTA, setSec80TTA] = useState<number>(0);
 
   const [lang, setLang] = useState<Language>('en');
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -99,7 +210,6 @@ export function App() {
     setEmployeePf(nextDefaults.employeePf);
     setEmployerPf(nextDefaults.employerPf);
     setGratuity(nextDefaults.gratuity);
-    // Preserve user-edited Professional Tax unless transitioning to/from 0
     if (safeCtc === 0) {
       setProfessionalTax(0);
     } else if (ctc === 0 && professionalTax === 0) {
@@ -116,27 +226,48 @@ export function App() {
     setMonthlyEmployerNps(0);
   }
 
-  function handleLoadExample(exampleCtc: number, zeroDeductions = false) {
-    setCtc(exampleCtc);
+  function handleLoadExample(payload: WorkedExamplePayload) {
+    setCtc(payload.ctc);
     setMonthlyEmployerNps(0);
-    if (zeroDeductions) {
+    if (payload.regimeMode) {
+      setRegimeMode(payload.regimeMode);
+      if (payload.regimeMode === 'old') setInspectedRegime('old');
+      if (payload.regimeMode === 'new') setInspectedRegime('new');
+    }
+    if (payload.zeroDeductions) {
       setEmployeePf(0);
       setEmployerPf(0);
       setGratuity(0);
       setProfessionalTax(0);
     } else {
-      const defaults = getDefaultSalaryComponents(exampleCtc);
+      const defaults = getDefaultSalaryComponents(payload.ctc);
       setEmployeePf(defaults.employeePf);
       setEmployerPf(defaults.employerPf);
       setGratuity(defaults.gratuity);
       setProfessionalTax(defaults.professionalTax);
     }
+    setRentalIncome(payload.additionalIncome?.rentalIncome ?? 0);
+    setLetOutLoanInterest(payload.additionalIncome?.letOutLoanInterest ?? 0);
+    setInterestIncome(payload.additionalIncome?.interestIncome ?? 0);
+    setBusinessIncome(payload.additionalIncome?.businessIncome ?? 0);
+    setCryptoIncome(payload.additionalIncome?.cryptoIncome ?? 0);
+
+    setSec80C(payload.oldDeductions?.sec80C ?? 0);
+    setSec80D(payload.oldDeductions?.sec80D ?? 0);
+    setSec80CCD1B(payload.oldDeductions?.sec80CCD1B ?? 0);
+    setHomeLoanInterestSelf(payload.oldDeductions?.homeLoanInterestSelf ?? 0);
+    setHraExemption(payload.oldDeductions?.hraExemption ?? 0);
+    setLtaExemption(payload.oldDeductions?.ltaExemption ?? 0);
+    setSec80E(payload.oldDeductions?.sec80E ?? 0);
+    setSec80G(payload.oldDeductions?.sec80G ?? 0);
+    setSec80TTA(payload.oldDeductions?.sec80TTA ?? 0);
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const result = useMemo(
+  const comparison = useMemo(
     () =>
-      calculateNewRegimeTax({
+      compareTaxRegimes({
         fy,
         ctc,
         monthlyEmployerNps,
@@ -144,13 +275,64 @@ export function App() {
         employerPf,
         gratuity,
         professionalTax,
+        taxpayerType,
+        ageGroup,
+        employmentType,
+        additionalIncome: {
+          rentalIncome,
+          letOutLoanInterest,
+          interestIncome,
+          businessIncome,
+          cryptoIncome,
+        },
+        oldDeductions: {
+          sec80C,
+          sec80D,
+          sec80CCD1B,
+          homeLoanInterestSelf,
+          hraExemption,
+          ltaExemption,
+          sec80E,
+          sec80G,
+          sec80TTA,
+        },
       }),
-    [fy, ctc, monthlyEmployerNps, employeePf, employerPf, gratuity, professionalTax],
+    [
+      fy,
+      ctc,
+      monthlyEmployerNps,
+      employeePf,
+      employerPf,
+      gratuity,
+      professionalTax,
+      taxpayerType,
+      ageGroup,
+      employmentType,
+      rentalIncome,
+      letOutLoanInterest,
+      interestIncome,
+      businessIncome,
+      cryptoIncome,
+      sec80C,
+      sec80D,
+      sec80CCD1B,
+      homeLoanInterestSelf,
+      hraExemption,
+      ltaExemption,
+      sec80E,
+      sec80G,
+      sec80TTA,
+    ],
   );
+
+  const activeRegimeKey: 'new' | 'old' =
+    regimeMode === 'new' ? 'new' : regimeMode === 'old' ? 'old' : inspectedRegime;
+  const result = activeRegimeKey === 'new' ? comparison.newRegime : comparison.oldRegime;
 
   const shareUrl = useMemo(() => {
     const url = new URL(window.location.href);
     url.searchParams.set('fy', fy);
+    url.searchParams.set('regime', regimeMode);
     url.searchParams.set('salary', String(ctc));
     url.searchParams.set('empNps', String(monthlyEmployerNps));
     url.searchParams.set('empPf', String(employeePf));
@@ -158,7 +340,7 @@ export function App() {
     url.searchParams.set('gratuity', String(gratuity));
     url.searchParams.set('profTax', String(professionalTax));
     return url.toString();
-  }, [fy, ctc, monthlyEmployerNps, employeePf, employerPf, gratuity, professionalTax]);
+  }, [fy, regimeMode, ctc, monthlyEmployerNps, employeePf, employerPf, gratuity, professionalTax]);
 
   const maxMonthlyNps = Math.round((result.basicSalary * 0.14) / 12);
   const maxPf24 = Math.round(result.basicSalary * 0.24);
@@ -206,6 +388,7 @@ export function App() {
                 fontWeight: 800,
                 fontSize: '18px',
                 letterSpacing: '-0.02em',
+                whiteSpace: 'nowrap',
               }}
             >
               <span
@@ -233,8 +416,8 @@ export function App() {
               {[
                 { label: 'Calculator', id: 'calculator' },
                 { label: 'Tax Slabs', id: 'slab-table' },
+                { label: 'Old vs New', id: 'regime-comparison-guide' },
                 { label: 'Examples', id: 'worked-examples' },
-                { label: 'Formula', id: 'tax-formula' },
                 { label: 'FAQs', id: 'faqs' },
               ].map((nav) => (
                 <button
@@ -307,6 +490,7 @@ export function App() {
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
               <Globe size={15} />
@@ -346,8 +530,8 @@ export function App() {
             {[
               { label: 'Calculator', id: 'calculator' },
               { label: 'Tax Slabs', id: 'slab-table' },
+              { label: 'Old vs New Guide', id: 'regime-comparison-guide' },
               { label: 'Worked Examples', id: 'worked-examples' },
-              { label: 'Formula', id: 'tax-formula' },
               { label: 'FAQs', id: 'faqs' },
             ].map((nav) => (
               <button
@@ -382,50 +566,64 @@ export function App() {
 
       {/* Main Content */}
       <main id="top" className="container" style={{ paddingTop: '20px', paddingBottom: '48px', flex: 1 }}>
-        {/* FY Switcher Tabs */}
+        {/* FY Switcher Tabs + Trust Chips */}
         <div
           className="no-print"
-          role="tablist"
-          aria-label="Financial Year Selection"
           style={{
             display: 'flex',
-            gap: '8px',
+            justifyContent: 'space-between',
+            alignItems: 'center',
             flexWrap: 'wrap',
+            gap: '12px',
             marginBottom: '20px',
           }}
         >
-          {(['2024-25', '2025-26', '2026-27'] as FinancialYear[]).map((fyKey) => {
-            const active = fy === fyKey;
-            return (
-              <button
-                key={fyKey}
-                role="tab"
-                aria-selected={active}
-                type="button"
-                onClick={() => setFy(fyKey)}
-                style={{
-                  padding: '9px 16px',
-                  borderRadius: '10px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border: active ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                  background: active ? '#eff6ff' : '#ffffff',
-                  color: active ? '#1d4ed8' : '#475569',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {FY_CONFIGS[fyKey].label}
-              </button>
-            );
-          })}
+          <div role="tablist" aria-label="Financial Year Selection" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {(['2024-25', '2025-26', '2026-27'] as FinancialYear[]).map((fyKey) => {
+              const active = fy === fyKey;
+              return (
+                <button
+                  key={fyKey}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => setFy(fyKey)}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: '10px',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border: active ? '1px solid #2563eb' : '1px solid #e2e8f0',
+                    background: active ? '#eff6ff' : '#ffffff',
+                    color: active ? '#1d4ed8' : '#475569',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {FY_CONFIGS[fyKey].label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '12px', fontWeight: 600 }}>
+            <span style={{ background: '#ecfdf5', color: '#047857', padding: '5px 10px', borderRadius: '999px' }}>
+              ✓ Finance Act 2026
+            </span>
+            <span style={{ background: '#f5f3ff', color: '#6d28d9', padding: '5px 10px', borderRadius: '999px' }}>
+              ⚖ Compare Old vs New
+            </span>
+            <span style={{ background: '#f1f5f9', color: '#334155', padding: '5px 10px', borderRadius: '999px' }}>
+              Resident &amp; NRI
+            </span>
+          </div>
         </div>
 
         {/* Hero Header */}
         <div style={{ marginBottom: '24px' }}>
           <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '8px' }}>
             {t.breadcrumbHome} / {t.breadcrumbCategory} /{' '}
-            <span style={{ color: '#0f172a', fontWeight: 500 }}>New Tax Regime {fy}</span>
+            <span style={{ color: '#0f172a', fontWeight: 500 }}>Income Tax Calculator {fy}</span>
           </div>
           <div
             style={{
@@ -449,9 +647,9 @@ export function App() {
                 New Tax Regime Calculator {FY_CONFIGS[fy].shortLabel} (Zero Tax up to{' '}
                 {formatINRCompact(FY_CONFIGS[fy].zeroTaxGrossSalary)})
               </h1>
-              <p style={{ margin: 0, fontSize: '15px', color: '#475569', maxWidth: '720px' }}>
-                Calculate income tax on salary, monthly in-hand take-home pay, Section 87A rebate, marginal relief,
-                PF, gratuity, and Employer NPS (Sec 80CCD-2) deductions.
+              <p style={{ margin: 0, fontSize: '15px', color: '#475569', maxWidth: '760px' }}>
+                Estimate income tax and monthly take-home pay under the New &amp; Old Tax Regimes for Resident &amp; NRI
+                taxpayers, including ₹75,000 standard deduction, Section 87A rebate, NPS (80CCD-2), and Chapter VI-A deductions.
               </p>
             </div>
 
@@ -483,202 +681,632 @@ export function App() {
         {/* Main 2-Column Calculator */}
         <section id="calculator" className="grid-2">
           {/* Left Input Card */}
-          <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <SliderField
-              id="annual-ctc"
-              label={t.annualCtc}
-              value={ctc}
-              min={0}
-              max={3_00_00_000}
-              step={10_000}
-              compactBounds
-              onChange={handleCtcChange}
-              helperRight={formatINRCompact(ctc)}
-            />
-
-            {/* Quick CTC Presets */}
+          <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            {/* Regime Selection Strip */}
             <div>
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '8px' }}>
-                {t.quickPresets}
+                Regime Selection
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {QUICK_PRESETS.map((preset) => {
-                  const selected = ctc === preset.ctc;
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                {(
+                  [
+                    { key: 'new', title: 'New Regime', sub: 'Zero tax ≤ ₹12.75L' },
+                    { key: 'compare', title: 'Compare Both', sub: 'Recommended' },
+                    { key: 'old', title: 'Old Regime', sub: '80C, 80D & HRA' },
+                  ] as const
+                ).map((opt) => {
+                  const selected = regimeMode === opt.key;
                   return (
                     <button
-                      key={preset.ctc}
+                      key={opt.key}
                       type="button"
-                      onClick={() => handleCtcChange(preset.ctc)}
+                      onClick={() => {
+                        setRegimeMode(opt.key);
+                        if (opt.key === 'old') setInspectedRegime('old');
+                        if (opt.key === 'new') setInspectedRegime('new');
+                      }}
                       style={{
-                        border: selected ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                        background: selected ? '#2563eb' : '#f8fafc',
-                        color: selected ? '#ffffff' : '#334155',
-                        borderRadius: '999px',
-                        padding: '6px 12px',
-                        fontSize: '12px',
-                        fontWeight: 600,
+                        border: selected ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+                        background: selected ? '#eff6ff' : '#ffffff',
+                        borderRadius: '12px',
+                        padding: '8px 10px',
+                        textAlign: 'left',
                         cursor: 'pointer',
-                        transition: 'all 0.12s ease',
                       }}
                     >
-                      {preset.label}
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: selected ? '#1d4ed8' : '#0f172a' }}>
+                        {opt.title}
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#64748b' }}>{opt.sub}</div>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Auto-Applied Standard Deduction */}
+            {/* 3-Tab Input Switcher */}
             <div
+              role="tablist"
+              aria-label="Calculator input categories"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '12px',
-                background: '#ecfdf5',
-                border: '1px solid #a7f3d0',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                background: '#f1f5f9',
+                padding: '4px',
                 borderRadius: '12px',
-                padding: '12px 14px',
+                gap: '4px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CheckCircle2 size={18} color="#059669" />
-                <div>
-                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#065f46' }}>
-                    {t.stdDeductionLabel}: {formatINR(result.fyConfig.standardDeduction)}
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#047857' }}>
-                    Automatically deducted from gross salary for all salaried employees
-                  </div>
-                </div>
-              </div>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  color: '#065f46',
-                  background: '#d1fae5',
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {t.autoApplied}
-              </span>
+              {(
+                [
+                  { key: 'salary', label: '1. Salary & CTC' },
+                  { key: 'income', label: '2. Profile & Other' },
+                  { key: 'deductions', label: '3. Deductions' },
+                ] as const
+              ).map((tab) => {
+                const active = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(tab.key)}
+                    style={{
+                      border: 'none',
+                      borderRadius: '9px',
+                      padding: '8px 6px',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: active ? '#ffffff' : 'transparent',
+                      color: active ? '#0f172a' : '#64748b',
+                      boxShadow: active ? '0 1px 2px rgb(15 23 42 / 0.08)' : 'none',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Monthly Employer NPS */}
-            <SliderField
-              id="monthly-emp-nps"
-              label={t.monthlyEmpNps}
-              value={monthlyEmployerNps}
-              min={0}
-              max={Math.max(500, maxMonthlyNps)}
-              step={500}
-              onChange={setMonthlyEmployerNps}
-              infoText="Employer contribution to NPS under Section 80CCD(2) is tax-free up to 14% of Basic Salary under the New Tax Regime."
-              helperRight={`14% cap: ${formatINR(result.maxAllowableEmployerNps)}/yr`}
-              warningText={
-                result.excessEmployerNps > 0
-                  ? `Yearly Employer NPS (${formatINR(result.yearlyEmployerNps)}) exceeds the 14% Basic cap (${formatINR(result.maxAllowableEmployerNps)}). Deduction is capped at ${formatINR(result.allowableEmployerNps)}; excess ${formatINR(result.excessEmployerNps)}/yr is taxed as salary.`
-                  : undefined
-              }
-            />
+            {/* Tab 1: Salary & CTC */}
+            {activeTab === 'salary' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                <SliderField
+                  id="annual-ctc"
+                  label={employmentType === 'salaried' ? t.annualCtc : 'Gross Annual Salary (if any)'}
+                  value={ctc}
+                  min={0}
+                  max={3_00_00_000}
+                  step={10_000}
+                  compactBounds
+                  onChange={handleCtcChange}
+                  helperRight={formatINRCompact(ctc)}
+                />
 
-            {/* PF, Gratuity & Professional Tax Group */}
-            <div
-              style={{
-                border: '1px solid #e2e8f0',
-                borderRadius: '14px',
-                padding: '16px',
-                background: '#f8fafc',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                {/* Quick CTC Presets */}
                 <div>
-                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{t.pfGratuityGroup}</div>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>
-                    {t.basicSalaryLabel}: <strong style={{ color: '#0f172a' }}>{formatINR(result.basicSalary)}</strong>
+                  <div
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: '#64748b',
+                      textTransform: 'uppercase',
+                      marginBottom: '8px',
+                    }}
+                  >
+                    {t.quickPresets}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {QUICK_PRESETS.map((preset) => {
+                      const selected = ctc === preset.ctc;
+                      return (
+                        <button
+                          key={preset.ctc}
+                          type="button"
+                          onClick={() => handleCtcChange(preset.ctc)}
+                          style={{
+                            border: selected ? '1px solid #2563eb' : '1px solid #e2e8f0',
+                            background: selected ? '#2563eb' : '#f8fafc',
+                            color: selected ? '#ffffff' : '#334155',
+                            borderRadius: '999px',
+                            padding: '6px 12px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleResetComponents}
+
+                {/* Auto-Applied Standard Deduction */}
+                <div
                   style={{
-                    display: 'inline-flex',
+                    display: 'flex',
                     alignItems: 'center',
-                    gap: '5px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#475569',
-                    borderRadius: '8px',
-                    padding: '5px 10px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    background: '#ecfdf5',
+                    border: '1px solid #a7f3d0',
+                    borderRadius: '12px',
+                    padding: '12px 14px',
                   }}
                 >
-                  <RotateCcw size={12} />
-                  Reset defaults
-                </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <CheckCircle2 size={18} color="#059669" />
+                    <div>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#065f46' }}>
+                        {t.stdDeductionLabel}:{' '}
+                        {employmentType === 'salaried' ? formatINR(result.standardDeduction) : '₹0 (Non-Salaried)'}
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#047857' }}>
+                        {employmentType === 'salaried'
+                          ? '₹75,000 in New Regime / ₹50,000 in Old Regime'
+                          : 'Standard deduction applies to Salaried / Pensioners only'}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      color: '#065f46',
+                      background: '#d1fae5',
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {t.autoApplied}
+                  </span>
+                </div>
+
+                {/* Monthly Employer NPS */}
+                <SliderField
+                  id="monthly-emp-nps"
+                  label={t.monthlyEmpNps}
+                  value={monthlyEmployerNps}
+                  min={0}
+                  max={Math.max(500, maxMonthlyNps)}
+                  step={500}
+                  onChange={setMonthlyEmployerNps}
+                  infoText="Employer contribution to NPS under Section 80CCD(2) is tax-free up to 14% of Basic Salary under the New Tax Regime (10% under Old Regime)."
+                  helperRight={`14% New cap: ${formatINR(Math.round(result.basicSalary * 0.14))}/yr`}
+                  warningText={
+                    result.excessEmployerNps > 0
+                      ? `Yearly Employer NPS (${formatINR(result.yearlyEmployerNps)}) exceeds the ${result.regime === 'new' ? '14%' : '10%'} Basic cap (${formatINR(result.maxAllowableEmployerNps)}). Deduction is capped at ${formatINR(result.allowableEmployerNps)}.`
+                      : undefined
+                  }
+                />
+
+                {/* PF, Gratuity & Professional Tax Group */}
+                <div
+                  style={{
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '14px',
+                    padding: '16px',
+                    background: '#f8fafc',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '16px',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <div>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{t.pfGratuityGroup}</div>
+                      <div style={{ fontSize: '12px', color: '#64748b' }}>
+                        {t.basicSalaryLabel}: <strong style={{ color: '#0f172a' }}>{formatINR(result.basicSalary)}</strong>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleResetComponents}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        color: '#475569',
+                        borderRadius: '8px',
+                        padding: '5px 10px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <RotateCcw size={12} />
+                      Reset defaults
+                    </button>
+                  </div>
+
+                  <SliderField
+                    id="employee-pf"
+                    label={t.employeePf}
+                    value={employeePf}
+                    min={0}
+                    max={Math.max(100, maxPf24)}
+                    step={100}
+                    onChange={setEmployeePf}
+                    helperRight={`Default 12%: ${formatINR(Math.round(result.basicSalary * 0.12))}`}
+                  />
+
+                  <SliderField
+                    id="employer-pf"
+                    label={t.employerPf}
+                    value={employerPf}
+                    min={0}
+                    max={Math.max(100, maxPf24)}
+                    step={100}
+                    onChange={setEmployerPf}
+                    infoText="Employer PF reduces taxable salary (excluded from Gross Salary) and is part of retirement corpus."
+                    helperRight={`Default 12%: ${formatINR(Math.round(result.basicSalary * 0.12))}`}
+                  />
+
+                  <SliderField
+                    id="gratuity"
+                    label={t.gratuity}
+                    value={gratuity}
+                    min={0}
+                    max={Math.max(100, maxGratuity)}
+                    step={100}
+                    onChange={setGratuity}
+                    helperRight={`Default 4.81%: ${formatINR(Math.round(result.basicSalary * 0.0481))}`}
+                  />
+
+                  <SliderField
+                    id="professional-tax"
+                    label={t.professionalTax}
+                    value={professionalTax}
+                    min={0}
+                    max={2500}
+                    step={100}
+                    onChange={setProfessionalTax}
+                    helperRight="Deductible in Old Regime only"
+                  />
+                </div>
               </div>
+            )}
 
-              <SliderField
-                id="employee-pf"
-                label={t.employeePf}
-                value={employeePf}
-                min={0}
-                max={Math.max(100, maxPf24)}
-                step={100}
-                onChange={setEmployeePf}
-                helperRight={`Default 12%: ${formatINR(Math.round(result.basicSalary * 0.12))}`}
-              />
+            {/* Tab 2: Taxpayer Profile & Additional Income */}
+            {activeTab === 'income' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label htmlFor="taxpayer-type" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                      Taxpayer Type
+                    </label>
+                    <select
+                      id="taxpayer-type"
+                      value={taxpayerType}
+                      onChange={(e) => setTaxpayerType(e.target.value as TaxpayerType)}
+                      style={{
+                        width: '100%',
+                        padding: '9px 10px',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        background: '#ffffff',
+                      }}
+                    >
+                      <option value="resident">Resident</option>
+                      <option value="nri">NRI (Non-Resident)</option>
+                    </select>
+                  </div>
 
-              <SliderField
-                id="employer-pf"
-                label={t.employerPf}
-                value={employerPf}
-                min={0}
-                max={Math.max(100, maxPf24)}
-                step={100}
-                onChange={setEmployerPf}
-                infoText="Employer PF reduces taxable salary (excluded from Gross Salary) and is part of retirement corpus rather than monthly take-home."
-                helperRight={`Default 12%: ${formatINR(Math.round(result.basicSalary * 0.12))}`}
-              />
+                  <div>
+                    <label htmlFor="age-group" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                      Age Group
+                    </label>
+                    <select
+                      id="age-group"
+                      value={ageGroup}
+                      onChange={(e) => setAgeGroup(e.target.value as AgeGroup)}
+                      style={{
+                        width: '100%',
+                        padding: '9px 10px',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        background: '#ffffff',
+                      }}
+                    >
+                      <option value="below60">Below 60</option>
+                      <option value="senior">Senior (60–80)</option>
+                      <option value="superSenior">Super Senior (80+)</option>
+                    </select>
+                  </div>
 
-              <SliderField
-                id="gratuity"
-                label={t.gratuity}
-                value={gratuity}
-                min={0}
-                max={Math.max(100, maxGratuity)}
-                step={100}
-                onChange={setGratuity}
-                helperRight={`Default 4.81%: ${formatINR(Math.round(result.basicSalary * 0.0481))}`}
-              />
+                  <div>
+                    <label htmlFor="employment-type" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                      Employment
+                    </label>
+                    <select
+                      id="employment-type"
+                      value={employmentType}
+                      onChange={(e) => setEmploymentType(e.target.value as EmploymentType)}
+                      style={{
+                        width: '100%',
+                        padding: '9px 10px',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        background: '#ffffff',
+                      }}
+                    >
+                      <option value="salaried">Salaried</option>
+                      <option value="selfEmployed">Self-employed</option>
+                      <option value="business">Business Owner</option>
+                      <option value="freelancer">Freelancer</option>
+                    </select>
+                  </div>
+                </div>
 
-              <SliderField
-                id="professional-tax"
-                label={t.professionalTax}
-                value={professionalTax}
-                min={0}
-                max={2500}
-                step={100}
-                onChange={setProfessionalTax}
-                helperRight="State tax (max ₹2,500)"
-              />
-            </div>
+                {taxpayerType === 'nri' && (
+                  <div
+                    style={{
+                      background: '#fffbeb',
+                      border: '1px solid #fde68a',
+                      borderRadius: '10px',
+                      padding: '10px 12px',
+                      fontSize: '12.5px',
+                      color: '#92400e',
+                    }}
+                  >
+                    <strong>NRI Rule Applied:</strong> NRIs do not qualify for Section 87A tax rebate or senior-citizen
+                    Old Regime exemption slabs (₹2.5L basic exemption applies).
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '14px',
+                    padding: '16px',
+                    background: '#f8fafc',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px',
+                  }}
+                >
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                    Additional Income Sources (Yearly)
+                  </div>
+                  <NumericRow
+                    id="business-income"
+                    label="Freelancing / Business Net Income"
+                    value={businessIncome}
+                    onChange={setBusinessIncome}
+                  />
+                  <NumericRow
+                    id="interest-income"
+                    label="Savings Bank & FD Interest Income"
+                    value={interestIncome}
+                    onChange={setInterestIncome}
+                  />
+                  <NumericRow
+                    id="rental-income"
+                    label="Annual Rental Income (Gross)"
+                    value={rentalIncome}
+                    onChange={setRentalIncome}
+                    hint="30% standard maintenance deduction u/s 24(a) is applied automatically."
+                  />
+                  <NumericRow
+                    id="letout-interest"
+                    label="Let-Out Property Home Loan Interest"
+                    value={letOutLoanInterest}
+                    onChange={setLetOutLoanInterest}
+                    hint="New Regime does not allow setting off house property loss against salary."
+                  />
+                  <NumericRow
+                    id="crypto-income"
+                    label="Digital Asset / Crypto (VDA) Net Gain"
+                    value={cryptoIncome}
+                    onChange={setCryptoIncome}
+                    hint="Taxed at flat 30% u/s 115BBH (+4% cess) with no Sec 87A rebate."
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Tab 3: Old Regime Deductions */}
+            {activeTab === 'deductions' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {regimeMode === 'new' && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                      background: '#eff6ff',
+                      border: '1px solid #bfdbfe',
+                      borderRadius: '12px',
+                      padding: '10px 12px',
+                      fontSize: '12.5px',
+                      color: '#1e3a8a',
+                    }}
+                  >
+                    <span>These deductions apply in Old Regime &amp; Comparison mode.</span>
+                    <button
+                      type="button"
+                      onClick={() => setRegimeMode('compare')}
+                      style={{
+                        border: 'none',
+                        background: '#2563eb',
+                        color: '#ffffff',
+                        borderRadius: '8px',
+                        padding: '6px 10px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Compare Both
+                    </button>
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '14px',
+                    padding: '16px',
+                    background: '#f8fafc',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px',
+                  }}
+                >
+                  <NumericRow
+                    id="sec-80c"
+                    label="Section 80C (PPF, ELSS, EPF, LIC)"
+                    value={sec80C}
+                    max={1_50_000}
+                    onChange={setSec80C}
+                    hint="Max ₹1,50,000"
+                  />
+                  <NumericRow
+                    id="sec-80d"
+                    label="Section 80D (Health Insurance)"
+                    value={sec80D}
+                    max={1_00_000}
+                    onChange={setSec80D}
+                    hint="Max ₹25k–₹1,00,000 (Self + Parents)"
+                  />
+                  <NumericRow
+                    id="hra-exemption"
+                    label="HRA Exemption (Sec 10-13A)"
+                    value={hraExemption}
+                    onChange={setHraExemption}
+                  />
+                  <NumericRow
+                    id="lta-exemption"
+                    label="LTA Exemption (Sec 10-5)"
+                    value={ltaExemption}
+                    onChange={setLtaExemption}
+                  />
+                  <NumericRow
+                    id="home-loan-self"
+                    label="Home Loan Interest (Self-Occupied, Sec 24b)"
+                    value={homeLoanInterestSelf}
+                    max={2_00_000}
+                    onChange={setHomeLoanInterestSelf}
+                    hint="Max ₹2,00,000"
+                  />
+                  <NumericRow
+                    id="sec-80ccd1b"
+                    label="Self NPS Contribution (Sec 80CCD-1B)"
+                    value={sec80CCD1B}
+                    max={50_000}
+                    onChange={setSec80CCD1B}
+                    hint="Max ₹50,000"
+                  />
+                  <NumericRow
+                    id="sec-80e"
+                    label="Education Loan Interest (Sec 80E)"
+                    value={sec80E}
+                    onChange={setSec80E}
+                  />
+                  <NumericRow
+                    id="sec-80g"
+                    label="Eligible Donations (Sec 80G)"
+                    value={sec80G}
+                    onChange={setSec80G}
+                  />
+                  <NumericRow
+                    id="sec-80tta"
+                    label="Savings Interest (Sec 80TTA / 80TTB)"
+                    value={sec80TTA}
+                    max={taxpayerType === 'resident' && ageGroup !== 'below60' ? 50_000 : 10_000}
+                    onChange={setSec80TTA}
+                    hint="Capped at your Interest Income (₹10k under 60 / ₹50k Senior Resident)"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right Output Card */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {/* Side-by-Side Comparison Card when Compare Both is active */}
+            {regimeMode === 'compare' && (
+              <div className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                    <Scale size={17} color="#2563eb" />
+                    Old vs New Regime Comparison
+                  </div>
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      background: '#ecfdf5',
+                      color: '#059669',
+                    }}
+                  >
+                    {comparison.recommended === 'equal'
+                      ? 'Both Regimes Equal'
+                      : `${comparison.recommended === 'new' ? 'New' : 'Old'} Regime saves ${formatINR(comparison.savings)}`}
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  {(
+                    [
+                      { key: 'new', title: 'New Regime', data: comparison.newRegime },
+                      { key: 'old', title: 'Old Regime', data: comparison.oldRegime },
+                    ] as const
+                  ).map((item) => {
+                    const isWinner = comparison.recommended === item.key;
+                    const isInspecting = activeRegimeKey === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setInspectedRegime(item.key)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '12px 14px',
+                          borderRadius: '12px',
+                          cursor: 'pointer',
+                          border: isInspecting ? '2px solid #2563eb' : '1px solid #e2e8f0',
+                          background: isWinner ? '#ecfdf5' : '#f8fafc',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>{item.title}</span>
+                          {isWinner && <Award size={15} color="#059669" />}
+                        </div>
+                        <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
+                          {formatINR(item.data.totalTax)}
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
+                          {isInspecting ? 'Showing breakdown below' : 'Click to inspect'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', letterSpacing: '0.04em' }}>
-                  {result.fyConfig.shortLabel} NEW TAX REGIME
+                  {result.fyConfig.shortLabel} {result.regime === 'new' ? 'NEW TAX REGIME' : 'OLD TAX REGIME'} •{' '}
+                  {taxpayerType.toUpperCase()}
                 </span>
                 <span
                   style={{
@@ -732,7 +1360,7 @@ export function App() {
               </div>
 
               {/* Zero-Tax Celebration Callout or Relief Note */}
-              {result.totalTax === 0 && result.ctc > 0 ? (
+              {result.totalTax === 0 && result.totalGrossIncomeAllSources > 0 ? (
                 <div
                   style={{
                     background: 'linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%)',
@@ -807,7 +1435,7 @@ export function App() {
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '12px', color: '#64748b' }}>Take-Home Share</div>
                   <div style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
-                    {formatPercent(result.inHandPercent, 1)} of CTC
+                    {formatPercent(result.inHandPercent, 1)} of Income
                   </div>
                 </div>
               </div>
@@ -833,9 +1461,15 @@ export function App() {
                   </div>
                 </div>
                 <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px' }}>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>{t.empNpsDeduction}</div>
+                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                    {result.regime === 'old' ? 'Old Regime Deductions' : t.empNpsDeduction}
+                  </div>
                   <div style={{ fontSize: '17px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
-                    {formatINR(result.allowableEmployerNps)}
+                    {formatINR(
+                      result.regime === 'old'
+                        ? result.chapter6ADeductions + result.allowableEmployerNps
+                        : result.allowableEmployerNps,
+                    )}
                   </div>
                 </div>
               </div>
@@ -848,17 +1482,33 @@ export function App() {
           {/* Calculation Ledger */}
           <div className="card" style={{ padding: '24px' }}>
             <h2 style={{ margin: '0 0 16px', fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
-              {t.calcSummaryTitle}
+              {result.regime === 'new' ? t.calcSummaryTitle : 'Old Regime Tax Calculation Summary'}
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px' }}>
               {[
-                { label: 'Annual CTC', value: formatINR(result.ctc), bold: true },
-                {
-                  label: 'Less: Employer PF & Gratuity',
-                  value: `−${formatINR(result.employerComponentsRemoved)}`,
-                  color: '#475569',
-                },
+                { label: 'Annual Salary / CTC', value: formatINR(result.ctc), bold: true },
+                ...(result.employerComponentsRemoved > 0
+                  ? [
+                      {
+                        label: 'Less: Employer PF & Gratuity',
+                        value: `−${formatINR(result.employerComponentsRemoved)}`,
+                        color: '#475569',
+                      },
+                    ]
+                  : []),
                 { label: 'Gross Salary', value: formatINR(result.grossSalary), bold: true },
+                ...(result.otherNormalIncome !== 0
+                  ? [
+                      {
+                        label: 'Add: Rental, Interest & Business Income',
+                        value:
+                          result.otherNormalIncome >= 0
+                            ? `+${formatINR(result.otherNormalIncome)}`
+                            : `−${formatINR(Math.abs(result.otherNormalIncome))}`,
+                        color: '#334155',
+                      },
+                    ]
+                  : []),
                 {
                   label: 'Less: Standard Deduction (Sec 16)',
                   value: `−${formatINR(result.standardDeduction)}`,
@@ -873,6 +1523,24 @@ export function App() {
                       },
                     ]
                   : []),
+                ...(result.chapter6ADeductions > 0
+                  ? [
+                      {
+                        label: 'Less: Chapter VI-A, HRA, LTA & Sec 24b',
+                        value: `−${formatINR(result.chapter6ADeductions)}`,
+                        color: '#059669',
+                      },
+                    ]
+                  : []),
+                ...(result.cryptoIncome > 0
+                  ? [
+                      {
+                        label: 'Add: Crypto / VDA Income (30% u/s 115BBH)',
+                        value: `+${formatINR(result.cryptoIncome)}`,
+                        color: '#334155',
+                      },
+                    ]
+                  : []),
                 {
                   label: 'Net Taxable Income (rounded u/s 288A)',
                   value: formatINR(result.taxableIncome),
@@ -880,6 +1548,9 @@ export function App() {
                   divider: true,
                 },
                 { label: 'Total Slab Tax', value: formatINR(result.slabTax) },
+                ...(result.cryptoTax > 0
+                  ? [{ label: 'Add: Crypto / VDA Tax (30%)', value: `+${formatINR(result.cryptoTax)}` }]
+                  : []),
                 ...(result.rebate87A > 0
                   ? [
                       {
@@ -953,7 +1624,7 @@ export function App() {
           <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
             <div>
               <h2 style={{ margin: '0 0 16px', fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
-                {t.slabBreakdownTitle}
+                {t.slabBreakdownTitle} ({result.regime === 'new' ? 'New' : 'Old'})
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {result.slabBreakdown.map((row) => {
@@ -1003,9 +1674,11 @@ export function App() {
             >
               <Info size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
               <span>
-                Under Section 87A for {result.fyConfig.shortLabel}, resident individuals with taxable income up to{' '}
-                <strong>{formatINR(result.fyConfig.rebateLimit)}</strong> receive a rebate up to{' '}
-                <strong>{formatINR(result.fyConfig.maxRebate)}</strong>, reducing tax to ₹0.
+                {taxpayerType === 'nri'
+                  ? 'NRI taxpayer selected: Section 87A rebate is not applicable to Non-Resident Indians.'
+                  : result.regime === 'new'
+                    ? `Under Section 87A for ${result.fyConfig.shortLabel}, resident individuals with normal taxable income up to ${formatINR(result.fyConfig.rebateLimit)} receive a rebate up to ${formatINR(result.fyConfig.maxRebate)}.`
+                    : 'Under the Old Regime, resident individuals with taxable income up to ₹5,00,000 receive a Section 87A rebate up to ₹12,500.'}
               </span>
             </div>
           </div>
@@ -1017,7 +1690,7 @@ export function App() {
             {t.distributionTitle}
           </h2>
           <DonutChart
-            ctc={result.ctc}
+            ctc={result.totalGrossIncomeAllSources}
             inHandYearly={result.inHandYearly}
             retirementAndPt={result.totalRetirementAndPt}
             totalTax={result.totalTax}
@@ -1027,7 +1700,7 @@ export function App() {
           />
         </section>
 
-        {/* Worked Examples, Live Formula, Slab Table, FAQs */}
+        {/* Worked Examples, Live Formula, Slab Table, Old vs New Guides, FAQs */}
         <InfoSections
           result={result}
           onLoadExample={handleLoadExample}
@@ -1060,14 +1733,14 @@ export function App() {
         >
           <div>
             <div style={{ fontWeight: 700, color: '#ffffff', fontSize: '15px', marginBottom: '4px' }}>
-              FinCalculator • New Tax Regime Calculator
+              FinCalculator • Income Tax Calculator (Old &amp; New Regime)
             </div>
             <div>
-              Based on Income Tax Act provisions for FY 2024-25, FY 2025-26, and FY 2026-27 (AY 2027-28).
+              Updated for Finance Act 2026 — FY 2024-25, FY 2025-26, and FY 2026-27 (AY 2027-28).
             </div>
           </div>
           <div style={{ color: '#94a3b8' }}>
-            Disclaimer: For informational &amp; salary planning purposes. Consult a CA for complex capital gains or business filings.
+            Disclaimer: For informational &amp; tax-planning purposes. Consult a CA for complex filings or DTAA claims.
           </div>
         </div>
       </footer>

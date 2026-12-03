@@ -1,4 +1,8 @@
 export type FinancialYear = '2026-27' | '2025-26' | '2024-25';
+export type TaxpayerType = 'resident' | 'nri';
+export type AgeGroup = 'below60' | 'senior' | 'superSenior';
+export type EmploymentType = 'salaried' | 'selfEmployed' | 'business' | 'freelancer';
+export type RegimeMode = 'compare' | 'new' | 'old';
 
 export interface TaxSlabDefinition {
   min: number;
@@ -12,6 +16,7 @@ export interface FyTaxConfig {
   label: string;
   shortLabel: string;
   standardDeduction: number;
+  oldStandardDeduction: number;
   rebateLimit: number;
   maxRebate: number;
   zeroTaxGrossSalary: number;
@@ -24,6 +29,7 @@ export const FY_CONFIGS: Record<FinancialYear, FyTaxConfig> = {
     label: 'FY 2026-27 (AY 2027-28)',
     shortLabel: 'FY 2026-27',
     standardDeduction: 75_000,
+    oldStandardDeduction: 50_000,
     rebateLimit: 12_00_000,
     maxRebate: 60_000,
     zeroTaxGrossSalary: 12_75_000,
@@ -42,6 +48,7 @@ export const FY_CONFIGS: Record<FinancialYear, FyTaxConfig> = {
     label: 'FY 2025-26 (AY 2026-27)',
     shortLabel: 'FY 2025-26',
     standardDeduction: 75_000,
+    oldStandardDeduction: 50_000,
     rebateLimit: 12_00_000,
     maxRebate: 60_000,
     zeroTaxGrossSalary: 12_75_000,
@@ -60,6 +67,7 @@ export const FY_CONFIGS: Record<FinancialYear, FyTaxConfig> = {
     label: 'FY 2024-25 (AY 2025-26)',
     shortLabel: 'FY 2024-25',
     standardDeduction: 75_000,
+    oldStandardDeduction: 50_000,
     rebateLimit: 7_00_000,
     maxRebate: 25_000,
     zeroTaxGrossSalary: 7_75_000,
@@ -74,6 +82,51 @@ export const FY_CONFIGS: Record<FinancialYear, FyTaxConfig> = {
   },
 };
 
+export function getOldRegimeSlabs(taxpayerType: TaxpayerType, ageGroup: AgeGroup): TaxSlabDefinition[] {
+  // NRIs do not get senior/super-senior basic exemption slabs under Indian Income Tax law
+  if (taxpayerType === 'resident' && ageGroup === 'superSenior') {
+    return [
+      { min: 0, max: 5_00_000, rate: 0, label: 'Up to ₹5,00,000' },
+      { min: 5_00_000, max: 10_00_000, rate: 0.2, label: '₹5,00,001 – ₹10,00,000' },
+      { min: 10_00_000, max: Infinity, rate: 0.3, label: 'Above ₹10,00,000' },
+    ];
+  }
+  if (taxpayerType === 'resident' && ageGroup === 'senior') {
+    return [
+      { min: 0, max: 3_00_000, rate: 0, label: 'Up to ₹3,00,000' },
+      { min: 3_00_000, max: 5_00_000, rate: 0.05, label: '₹3,00,001 – ₹5,00,000' },
+      { min: 5_00_000, max: 10_00_000, rate: 0.2, label: '₹5,00,001 – ₹10,00,000' },
+      { min: 10_00_000, max: Infinity, rate: 0.3, label: 'Above ₹10,00,000' },
+    ];
+  }
+  return [
+    { min: 0, max: 2_50_000, rate: 0, label: 'Up to ₹2,50,000' },
+    { min: 2_50_000, max: 5_00_000, rate: 0.05, label: '₹2,50,001 – ₹5,00,000' },
+    { min: 5_00_000, max: 10_00_000, rate: 0.2, label: '₹5,00,001 – ₹10,00,000' },
+    { min: 10_00_000, max: Infinity, rate: 0.3, label: 'Above ₹10,00,000' },
+  ];
+}
+
+export interface AdditionalIncomeInput {
+  rentalIncome?: number;
+  interestIncome?: number;
+  businessIncome?: number;
+  cryptoIncome?: number;
+  letOutLoanInterest?: number;
+}
+
+export interface OldRegimeDeductionsInput {
+  sec80C?: number;
+  sec80D?: number;
+  sec80CCD1B?: number;
+  homeLoanInterestSelf?: number;
+  hraExemption?: number;
+  ltaExemption?: number;
+  sec80E?: number;
+  sec80G?: number;
+  sec80TTA?: number;
+}
+
 export interface TaxInput {
   fy: FinancialYear;
   ctc: number;
@@ -82,6 +135,11 @@ export interface TaxInput {
   employerPf: number;
   gratuity: number;
   professionalTax: number;
+  taxpayerType?: TaxpayerType;
+  ageGroup?: AgeGroup;
+  employmentType?: EmploymentType;
+  additionalIncome?: AdditionalIncomeInput;
+  oldDeductions?: OldRegimeDeductionsInput;
 }
 
 export interface SlabBreakdownRow {
@@ -92,7 +150,11 @@ export interface SlabBreakdownRow {
 }
 
 export interface TaxCalculationResult {
+  regime: 'new' | 'old';
   fyConfig: FyTaxConfig;
+  taxpayerType: TaxpayerType;
+  ageGroup: AgeGroup;
+  employmentType: EmploymentType;
   ctc: number;
   basicSalary: number;
   yearlyEmployerNps: number;
@@ -105,11 +167,17 @@ export interface TaxCalculationResult {
   professionalTax: number;
   employerComponentsRemoved: number;
   grossSalary: number;
+  otherNormalIncome: number;
+  cryptoIncome: number;
+  grossTotalIncome: number;
   standardDeduction: number;
+  chapter6ADeductions: number;
   rawTaxableIncome: number;
   taxableIncome: number;
+  normalTaxableIncome: number;
   slabBreakdown: SlabBreakdownRow[];
   slabTax: number;
+  cryptoTax: number;
   rebate87A: number;
   marginalRelief87A: number;
   taxAfterRebate: number;
@@ -125,6 +193,7 @@ export interface TaxCalculationResult {
   effectiveTaxRate: number;
   isZeroTaxByRebate: boolean;
   totalRetirementAndPt: number;
+  totalGrossIncomeAllSources: number;
   inHandYearly: number;
   inHandMonthly: number;
   inHandPercent: number;
@@ -132,7 +201,21 @@ export interface TaxCalculationResult {
   taxPercent: number;
 }
 
-const SURCHARGE_TIERS = [
+export interface RegimeComparisonResult {
+  newRegime: TaxCalculationResult;
+  oldRegime: TaxCalculationResult;
+  recommended: 'new' | 'old' | 'equal';
+  savings: number;
+}
+
+const NEW_SURCHARGE_TIERS = [
+  { threshold: 2_00_00_000, rate: 0.25 },
+  { threshold: 1_00_00_000, rate: 0.15 },
+  { threshold: 50_00_000, rate: 0.1 },
+] as const;
+
+const OLD_SURCHARGE_TIERS = [
+  { threshold: 5_00_00_000, rate: 0.37 },
   { threshold: 2_00_00_000, rate: 0.25 },
   { threshold: 1_00_00_000, rate: 0.15 },
   { threshold: 50_00_000, rate: 0.1 },
@@ -161,20 +244,23 @@ function computeRawSlabTax(taxableIncome: number, slabs: TaxSlabDefinition[]): n
 }
 
 function computeSurchargeWithMarginalRelief(
-  taxableIncome: number,
+  totalTaxableIncome: number,
   taxAfterRebate: number,
   slabs: TaxSlabDefinition[],
+  tiers: readonly { threshold: number; rate: number }[],
+  cryptoTax: number,
 ): { surchargeRate: number; surcharge: number; surchargeMarginalRelief: number } {
-  const activeTier = SURCHARGE_TIERS.find((t) => taxableIncome > t.threshold);
+  const activeTier = tiers.find((t) => totalTaxableIncome > t.threshold);
   if (!activeTier || taxAfterRebate <= 0) {
     return { surchargeRate: 0, surcharge: 0, surchargeMarginalRelief: 0 };
   }
 
   const rawSurcharge = taxAfterRebate * activeTier.rate;
-  const taxAtThreshold = computeRawSlabTax(activeTier.threshold, slabs);
-  const prevTier = SURCHARGE_TIERS.find((t) => activeTier.threshold > t.threshold);
+  const normalIncomeAtThreshold = Math.max(0, activeTier.threshold);
+  const taxAtThreshold = computeRawSlabTax(normalIncomeAtThreshold, slabs) + Math.min(cryptoTax, 0);
+  const prevTier = tiers.find((t) => activeTier.threshold > t.threshold);
   const prevSurcharge = prevTier ? taxAtThreshold * prevTier.rate : 0;
-  const maxTaxWithSurcharge = taxAtThreshold + prevSurcharge + (taxableIncome - activeTier.threshold);
+  const maxTaxWithSurcharge = taxAtThreshold + prevSurcharge + (totalTaxableIncome - activeTier.threshold);
 
   if (taxAfterRebate + rawSurcharge > maxTaxWithSurcharge) {
     const cappedSurcharge = Math.max(0, maxTaxWithSurcharge - taxAfterRebate);
@@ -192,31 +278,83 @@ function computeSurchargeWithMarginalRelief(
   };
 }
 
-export function calculateNewRegimeTax(input: TaxInput): TaxCalculationResult {
+function computeSingleRegime(input: TaxInput, regime: 'new' | 'old'): TaxCalculationResult {
   const fyConfig = FY_CONFIGS[input.fy];
+  const taxpayerType: TaxpayerType = input.taxpayerType ?? 'resident';
+  const ageGroup: AgeGroup = input.ageGroup ?? 'below60';
+  const employmentType: EmploymentType = input.employmentType ?? 'salaried';
+  const isSalaried = employmentType === 'salaried';
+
   const ctc = Math.max(0, Math.round(input.ctc));
-  const basicSalary = Math.round(ctc * 0.5);
+  const basicSalary = isSalaried ? Math.round(ctc * 0.5) : 0;
 
-  const employeePf = Math.max(0, Math.round(input.employeePf));
-  const employerPf = Math.max(0, Math.round(input.employerPf));
-  const gratuity = Math.max(0, Math.round(input.gratuity));
-  const professionalTax = Math.max(0, Math.round(input.professionalTax));
+  const employeePf = isSalaried ? Math.max(0, Math.round(input.employeePf)) : 0;
+  const employerPf = isSalaried ? Math.max(0, Math.round(input.employerPf)) : 0;
+  const gratuity = isSalaried ? Math.max(0, Math.round(input.gratuity)) : 0;
+  const professionalTax = isSalaried ? Math.max(0, Math.round(input.professionalTax)) : 0;
 
-  const yearlyEmployerNps = Math.max(0, Math.round(input.monthlyEmployerNps * 12));
-  const maxAllowableEmployerNps = Math.round(basicSalary * 0.14);
+  const yearlyEmployerNps = isSalaried ? Math.max(0, Math.round(input.monthlyEmployerNps * 12)) : 0;
+  const npsCapPct = regime === 'new' ? 0.14 : 0.1;
+  const maxAllowableEmployerNps = Math.round(basicSalary * npsCapPct);
   const allowableEmployerNps = Math.min(yearlyEmployerNps, maxAllowableEmployerNps);
   const excessEmployerNps = Math.max(0, yearlyEmployerNps - maxAllowableEmployerNps);
 
-  const employerComponentsRemoved = Math.min(ctc, employerPf + gratuity);
+  const employerComponentsRemoved = isSalaried ? Math.min(ctc, employerPf + gratuity) : 0;
   const grossSalary = Math.max(0, ctc - employerComponentsRemoved);
-  const standardDeduction = Math.min(fyConfig.standardDeduction, grossSalary);
 
-  const rawTaxableIncome = Math.max(0, grossSalary - standardDeduction - allowableEmployerNps);
+  // Additional income sources
+  const rentalGross = Math.max(0, Math.round(input.additionalIncome?.rentalIncome ?? 0));
+  const letOutInterest = Math.max(0, Math.round(input.additionalIncome?.letOutLoanInterest ?? 0));
+  // Standard 30% deduction u/s 24(a) on NAV for rental income; in New Regime house property loss cannot be set off against salary
+  const netRentalBeforeSetoff = Math.round(rentalGross * 0.7) - letOutInterest;
+  const effectiveRentalIncome =
+    regime === 'new' ? Math.max(0, netRentalBeforeSetoff) : Math.max(-2_00_000, netRentalBeforeSetoff);
+
+  const interestIncome = Math.max(0, Math.round(input.additionalIncome?.interestIncome ?? 0));
+  const businessIncome = Math.max(0, Math.round(input.additionalIncome?.businessIncome ?? 0));
+  const cryptoIncome = Math.max(0, Math.round(input.additionalIncome?.cryptoIncome ?? 0));
+
+  const otherNormalIncome = effectiveRentalIncome + interestIncome + businessIncome;
+  const grossTotalIncome = Math.max(0, grossSalary + otherNormalIncome);
+
+  const stdCap = isSalaried
+    ? regime === 'new'
+      ? fyConfig.standardDeduction
+      : fyConfig.oldStandardDeduction
+    : 0;
+  const standardDeduction = Math.min(stdCap, grossSalary);
+
+  let chapter6ADeductions = 0;
+  if (regime === 'old') {
+    const od = input.oldDeductions ?? {};
+    const hra = isSalaried ? Math.min(grossSalary, Math.max(0, Math.round(od.hraExemption ?? 0))) : 0;
+    const lta = isSalaried ? Math.min(grossSalary, Math.max(0, Math.round(od.ltaExemption ?? 0))) : 0;
+    const ptDed = isSalaried ? Math.min(2500, professionalTax) : 0;
+    const homeLoanSelf = Math.min(2_00_000, Math.max(0, Math.round(od.homeLoanInterestSelf ?? 0)));
+    const sec80C = Math.min(1_50_000, Math.max(0, Math.round(od.sec80C ?? 0)));
+    const sec80D = Math.min(1_00_000, Math.max(0, Math.round(od.sec80D ?? 0)));
+    const sec80CCD1B = Math.min(50_000, Math.max(0, Math.round(od.sec80CCD1B ?? 0)));
+    const sec80E = Math.max(0, Math.round(od.sec80E ?? 0));
+    const sec80G = Math.max(0, Math.round(od.sec80G ?? 0));
+    const ttaCap = taxpayerType === 'resident' && ageGroup !== 'below60' ? 50_000 : 10_000;
+    const sec80TTA = Math.min(ttaCap, interestIncome, Math.max(0, Math.round(od.sec80TTA ?? 0)));
+
+    chapter6ADeductions =
+      hra + lta + ptDed + homeLoanSelf + sec80C + sec80D + sec80CCD1B + sec80E + sec80G + sec80TTA;
+  }
+
+  const rawNormalTaxable = Math.max(
+    0,
+    grossTotalIncome - standardDeduction - allowableEmployerNps - chapter6ADeductions,
+  );
+  const rawTaxableIncome = rawNormalTaxable + cryptoIncome;
   // Section 288A: round total taxable income to nearest ₹10
-  const taxableIncome = Math.round(rawTaxableIncome / 10) * 10;
+  const normalTaxableIncome = Math.round(rawNormalTaxable / 10) * 10;
+  const taxableIncome = normalTaxableIncome + Math.round(cryptoIncome / 10) * 10;
 
-  const slabBreakdown: SlabBreakdownRow[] = fyConfig.slabs.map((slab) => {
-    const taxableAmount = Math.max(0, Math.min(taxableIncome, slab.max) - slab.min);
+  const slabs = regime === 'new' ? fyConfig.slabs : getOldRegimeSlabs(taxpayerType, ageGroup);
+  const slabBreakdown: SlabBreakdownRow[] = slabs.map((slab) => {
+    const taxableAmount = Math.max(0, Math.min(normalTaxableIncome, slab.max) - slab.min);
     return {
       label: slab.label,
       rate: slab.rate,
@@ -225,24 +363,38 @@ export function calculateNewRegimeTax(input: TaxInput): TaxCalculationResult {
     };
   });
 
-  const slabTax = Math.round(computeRawSlabTax(taxableIncome, fyConfig.slabs));
+  const slabTax = Math.round(computeRawSlabTax(normalTaxableIncome, slabs));
+  // Section 115BBH: VDA (crypto) taxed at flat 30%, no Section 87A rebate
+  const cryptoTax = Math.round(Math.round(cryptoIncome / 10) * 10 * 0.3);
 
   let rebate87A = 0;
   let marginalRelief87A = 0;
-  if (taxableIncome <= fyConfig.rebateLimit) {
-    rebate87A = Math.min(slabTax, fyConfig.maxRebate);
-  } else {
-    const excessOverLimit = taxableIncome - fyConfig.rebateLimit;
-    if (slabTax > excessOverLimit) {
-      marginalRelief87A = slabTax - excessOverLimit;
+  if (taxpayerType === 'resident') {
+    if (regime === 'new') {
+      if (normalTaxableIncome <= fyConfig.rebateLimit) {
+        rebate87A = Math.min(slabTax, fyConfig.maxRebate);
+      } else {
+        const excessOverLimit = normalTaxableIncome - fyConfig.rebateLimit;
+        if (slabTax > excessOverLimit) {
+          marginalRelief87A = slabTax - excessOverLimit;
+        }
+      }
+    } else {
+      // Old Regime Section 87A: up to ₹12,500 if total taxable income <= ₹5,00,000
+      if (taxableIncome <= 5_00_000) {
+        rebate87A = Math.min(slabTax, 12_500);
+      }
     }
   }
 
-  const taxAfterRebate = Math.max(0, slabTax - rebate87A - marginalRelief87A);
+  const taxAfterRebate = Math.max(0, slabTax - rebate87A - marginalRelief87A) + cryptoTax;
+  const tiers = regime === 'new' ? NEW_SURCHARGE_TIERS : OLD_SURCHARGE_TIERS;
   const { surchargeRate, surcharge, surchargeMarginalRelief } = computeSurchargeWithMarginalRelief(
     taxableIncome,
     taxAfterRebate,
-    fyConfig.slabs,
+    slabs,
+    tiers,
+    cryptoTax,
   );
 
   const taxBeforeCess = taxAfterRebate + surcharge;
@@ -252,23 +404,29 @@ export function calculateNewRegimeTax(input: TaxInput): TaxCalculationResult {
   const totalTax = Math.round(unroundedTotalTax / 10) * 10;
   const roundingAdjustment = totalTax - unroundedTotalTax;
 
+  const totalGrossIncomeAllSources = ctc + Math.max(0, rentalGross) + interestIncome + businessIncome + cryptoIncome;
   const monthlyTds = Math.round(totalTax / 12);
-  const effectiveTaxRate = ctc > 0 ? (totalTax / ctc) * 100 : 0;
+  const effectiveTaxRate = totalGrossIncomeAllSources > 0 ? (totalTax / totalGrossIncomeAllSources) * 100 : 0;
   const isZeroTaxByRebate = totalTax === 0 && slabTax > 0 && rebate87A > 0;
 
   const totalRetirementAndPt = Math.min(
     ctc,
     employeePf + employerPf + gratuity + professionalTax + yearlyEmployerNps,
   );
-  const inHandYearly = Math.max(0, ctc - totalRetirementAndPt - totalTax);
+  const inHandYearly = Math.max(0, totalGrossIncomeAllSources - totalRetirementAndPt - totalTax);
   const inHandMonthly = Math.round(inHandYearly / 12);
 
-  const inHandPercent = ctc > 0 ? (inHandYearly / ctc) * 100 : 0;
-  const retirementPercent = ctc > 0 ? (totalRetirementAndPt / ctc) * 100 : 0;
-  const taxPercent = ctc > 0 ? (totalTax / ctc) * 100 : 0;
+  const inHandPercent = totalGrossIncomeAllSources > 0 ? (inHandYearly / totalGrossIncomeAllSources) * 100 : 0;
+  const retirementPercent =
+    totalGrossIncomeAllSources > 0 ? (totalRetirementAndPt / totalGrossIncomeAllSources) * 100 : 0;
+  const taxPercent = totalGrossIncomeAllSources > 0 ? (totalTax / totalGrossIncomeAllSources) * 100 : 0;
 
   return {
+    regime,
     fyConfig,
+    taxpayerType,
+    ageGroup,
+    employmentType,
     ctc,
     basicSalary,
     yearlyEmployerNps,
@@ -281,11 +439,17 @@ export function calculateNewRegimeTax(input: TaxInput): TaxCalculationResult {
     professionalTax,
     employerComponentsRemoved,
     grossSalary,
+    otherNormalIncome,
+    cryptoIncome,
+    grossTotalIncome,
     standardDeduction,
+    chapter6ADeductions,
     rawTaxableIncome,
     taxableIncome,
+    normalTaxableIncome,
     slabBreakdown,
     slabTax,
+    cryptoTax,
     rebate87A,
     marginalRelief87A,
     taxAfterRebate,
@@ -301,10 +465,32 @@ export function calculateNewRegimeTax(input: TaxInput): TaxCalculationResult {
     effectiveTaxRate,
     isZeroTaxByRebate,
     totalRetirementAndPt,
+    totalGrossIncomeAllSources,
     inHandYearly,
     inHandMonthly,
     inHandPercent,
     retirementPercent,
     taxPercent,
+  };
+}
+
+export function calculateNewRegimeTax(input: TaxInput): TaxCalculationResult {
+  return computeSingleRegime(input, 'new');
+}
+
+export function calculateOldRegimeTax(input: TaxInput): TaxCalculationResult {
+  return computeSingleRegime(input, 'old');
+}
+
+export function compareTaxRegimes(input: TaxInput): RegimeComparisonResult {
+  const newRegime = computeSingleRegime(input, 'new');
+  const oldRegime = computeSingleRegime(input, 'old');
+  const diff = oldRegime.totalTax - newRegime.totalTax;
+  const recommended = diff > 0 ? 'new' : diff < 0 ? 'old' : 'equal';
+  return {
+    newRegime,
+    oldRegime,
+    recommended,
+    savings: Math.abs(diff),
   };
 }

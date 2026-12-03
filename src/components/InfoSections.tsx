@@ -1,92 +1,145 @@
 import { ArrowUpRight, ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { useState } from 'react';
 import { formatINR, formatPercent } from '../lib/formatters';
-import type { TaxCalculationResult } from '../lib/taxEngine';
+import type {
+  AdditionalIncomeInput,
+  OldRegimeDeductionsInput,
+  RegimeMode,
+  TaxCalculationResult,
+} from '../lib/taxEngine';
+
+export interface WorkedExamplePayload {
+  ctc: number;
+  zeroDeductions?: boolean;
+  regimeMode?: RegimeMode;
+  additionalIncome?: AdditionalIncomeInput;
+  oldDeductions?: OldRegimeDeductionsInput;
+}
 
 interface InfoSectionsProps {
   result: TaxCalculationResult;
-  onLoadExample: (ctc: number, zeroDeductions?: boolean) => void;
+  onLoadExample: (payload: WorkedExamplePayload) => void;
   titleExamples: string;
   titleFormula: string;
   titleSlabs: string;
   titleFaq: string;
 }
 
-const WORKED_EXAMPLES = [
+const WORKED_EXAMPLES: Array<{
+  title: string;
+  badge: string;
+  badgeColor: string;
+  badgeBg: string;
+  summary: string;
+  taxText: string;
+  payload: WorkedExamplePayload;
+}> = [
   {
     title: '₹12.75L Gross Salary',
     badge: 'Zero Tax (Sec 87A)',
     badgeColor: '#059669',
     badgeBg: '#ecfdf5',
-    ctc: 12_75_000,
-    zeroDeductions: true,
     summary: 'Standard deduction (₹75,000) brings taxable income to ₹12,00,000. Full ₹60,000 Sec 87A rebate makes tax ₹0.',
     taxText: '₹0 Tax',
+    payload: { ctc: 12_75_000, zeroDeductions: true, regimeMode: 'new' },
   },
   {
     title: '₹12.85L Marginal Relief',
     badge: 'Marginal Relief',
     badgeColor: '#2563eb',
     badgeBg: '#eff6ff',
-    ctc: 12_85_000,
-    zeroDeductions: true,
     summary: 'Taxable income ₹12,10,000 has ₹61,500 slab tax, capped at ₹10,000 excess over ₹12L (+4% cess = ₹10,400).',
     taxText: '₹10,400 Tax',
+    payload: { ctc: 12_85_000, zeroDeductions: true, regimeMode: 'new' },
   },
   {
-    title: '₹15L Salaried CTC',
-    badge: 'Default PF + PT',
-    badgeColor: '#475569',
-    badgeBg: '#f1f5f9',
-    ctc: 15_00_000,
-    zeroDeductions: false,
-    summary: 'Employer PF & gratuity reduce gross salary, leaving taxable income near ₹12.99L and lower effective tax.',
-    taxText: 'Load ₹15L',
+    title: 'Ms. Riya: Old vs New',
+    badge: 'Compare Both',
+    badgeColor: '#6d28d9',
+    badgeBg: '#f5f3ff',
+    summary: '₹15L salary + ₹50k freelance + ₹7k interest + ₹1.5L home loan interest. New Regime saves ₹1,19,810 vs Old.',
+    taxText: 'Save ₹1.20 L',
+    payload: {
+      ctc: 15_00_000,
+      zeroDeductions: true,
+      regimeMode: 'compare',
+      additionalIncome: { businessIncome: 50_000, interestIncome: 7_000 },
+      oldDeductions: { homeLoanInterestSelf: 1_50_000, sec80TTA: 7_000 },
+    },
   },
   {
     title: '₹20L Salaried CTC',
     badge: '20% Slab Bracket',
     badgeColor: '#475569',
     badgeBg: '#f1f5f9',
-    ctc: 20_00_000,
-    zeroDeductions: false,
     summary: 'Taxable income ₹17,56,900 with default PF/gratuity results in ₹1,57,440 tax (7.87% effective rate).',
     taxText: '₹1,57,440 Tax',
+    payload: { ctc: 20_00_000, zeroDeductions: false, regimeMode: 'new' },
   },
+];
+
+const DEDUCTION_COMPARISON_ROWS = [
+  { benefit: 'Rebate under Section 87A', oldVal: 'Up to ₹12,500 (taxable income ≤ ₹5,00,000)', newVal: 'Up to ₹60,000 (taxable income ≤ ₹12,00,000)' },
+  { benefit: 'Standard Deduction (Salaried)', oldVal: '₹50,000', newVal: '₹75,000' },
+  { benefit: 'Section 80C (PPF, ELSS, EPF, LIC)', oldVal: 'Allowed (up to ₹1,50,000)', newVal: 'Not Allowed' },
+  { benefit: 'HRA & LTA Exemptions', oldVal: 'Allowed', newVal: 'Not Allowed' },
+  { benefit: 'Home Loan Interest (Self-Occupied, Sec 24b)', oldVal: 'Allowed (up to ₹2,00,000)', newVal: 'Not Allowed' },
+  { benefit: 'NPS Deduction', oldVal: 'Self (80CCD-1B ₹50k) + Employer (10%)', newVal: 'Employer Contribution only (80CCD-2 up to 14%)' },
+  { benefit: 'Set-off House Property Loss', oldVal: 'Allowed (up to ₹2,00,000)', newVal: 'Not Allowed' },
+  { benefit: 'Section 80D (Health Insurance)', oldVal: 'Allowed', newVal: 'Not Allowed' },
+];
+
+const SALARY_WISE_ROWS = [
+  { income: '₹8,00,000', newTax: 'Nil (Rebate u/s 87A)', oldTax: '₹75,400', savings: '₹75,400' },
+  { income: '₹10,00,000', newTax: 'Nil (Rebate u/s 87A)', oldTax: '₹1,17,000', savings: '₹1,17,000' },
+  { income: '₹12,00,000', newTax: 'Nil (Rebate u/s 87A)', oldTax: '₹1,79,400', savings: '₹1,79,400' },
+  { income: '₹13,00,000', newTax: '₹78,000', oldTax: '₹2,10,600', savings: '₹1,32,600' },
+  { income: '₹15,00,000', newTax: '₹1,09,200', oldTax: '₹2,73,000', savings: '₹1,63,800' },
+  { income: '₹20,00,000', newTax: '₹2,08,000', oldTax: '₹4,29,000', savings: '₹2,21,000' },
+  { income: '₹25,00,000', newTax: '₹3,43,200', oldTax: '₹5,85,000', savings: '₹2,41,800' },
+  { income: '₹30,00,000', newTax: '₹4,99,200', oldTax: '₹7,41,000', savings: '₹2,41,800' },
 ];
 
 const FAQ_ITEMS = [
   {
     q: 'How is income tax zero up to ₹12.75 Lakhs in FY 2026-27?',
-    a: 'Salaried individuals automatically receive a ₹75,000 Standard Deduction under the New Tax Regime. On ₹12,75,000 gross salary, taxable income becomes ₹12,00,000. The slab tax of ₹60,000 is 100% offset by the Section 87A rebate (up to ₹60,000 for taxable income ≤ ₹12,00,000).',
+    a: 'Salaried individuals automatically receive a ₹75,000 Standard Deduction under the New Tax Regime. On ₹12,75,000 gross salary, taxable income becomes ₹12,00,000. The slab tax of ₹60,000 is 100% offset by the Section 87A rebate (up to ₹60,000 for resident individuals with normal-rate taxable income ≤ ₹12,00,000).',
+  },
+  {
+    q: 'Does the calculator compare the Old vs the New Tax Regime?',
+    a: 'Yes! Switch the Regime mode to "Compare Both (Recommended)" to see your New Regime and Old Regime tax side-by-side and automatically identify which regime saves more.',
+  },
+  {
+    q: 'Can NRIs use this tax calculator and claim Section 87A rebate?',
+    a: 'Yes, NRIs can select "NRI" under Profile & Other Income to estimate tax on India-sourced income (salary, rent, bank interest, freelance, or VDA). Per Indian Income Tax rules, NRIs are not eligible for Section 87A rebate or senior-citizen basic exemption limits.',
   },
   {
     q: 'What happens if my taxable income slightly exceeds ₹12,00,000?',
     a: 'Section 87A Marginal Relief ensures that your tax before 4% cess never exceeds the income amount above ₹12,00,000. For example, at ₹12,10,000 taxable income, raw slab tax is ₹61,500, but marginal relief caps base tax at ₹10,000 (+₹400 cess = ₹10,400).',
   },
   {
+    q: 'Can I calculate tax if I have multiple income sources or salary arrears?',
+    a: 'Yes. Open the "Profile & Other Income" tab to enter rental income, savings/FD interest, freelancing/business income, or crypto (VDA) net gains, or add salary arrears directly into your Annual Salary/CTC.',
+  },
+  {
     q: 'Why are Employer PF and Gratuity subtracted before calculating Gross Salary?',
-    a: 'CTC (Cost to Company) includes employer retirement contributions such as Employer PF (up to 12% of Basic) and Gratuity (4.81% of Basic). These employer components are excluded from taxable cash salary (within statutory limits), whereas Employee PF is deducted from your in-hand pay without a separate New Regime tax deduction.',
+    a: 'CTC (Cost to Company) includes employer retirement contributions such as Employer PF (up to 12% of Basic) and Gratuity (4.81% of Basic). These employer components are excluded from taxable cash salary, whereas Employee PF is deducted from take-home pay.',
   },
   {
     q: 'How does Employer NPS (Section 80CCD-2) save extra tax?',
-    a: 'Under the New Tax Regime, employer contributions to your NPS account are deductible up to 14% of Basic Salary under Section 80CCD(2). Any contribution exceeding 14% of Basic is treated as taxable salary.',
-  },
-  {
-    q: 'Is Professional Tax deductible under the New Tax Regime?',
-    a: 'No. Professional Tax (typically up to ₹2,400–₹2,500/year) reduces your monthly/annual in-hand salary, but it is not deductible when computing taxable income under the New Tax Regime.',
-  },
-  {
-    q: 'Are 80C, 80D, or HRA exemptions available in the New Tax Regime?',
-    a: 'No. Common Old Regime deductions like Section 80C (PPF/ELSS/LIC), 80D (health insurance), and HRA are not available under the New Tax Regime. Instead, you receive lower slab rates, ₹75,000 Standard Deduction, and Employer NPS (80CCD-2).',
+    a: 'Employer contributions to your NPS account are deductible up to 14% of Basic Salary under the New Tax Regime (and up to 10% under the Old Tax Regime for private-sector employees).',
   },
   {
     q: 'How do Section 288A and 288B rounding rules work?',
     a: 'Under Section 288A, total taxable income is rounded to the nearest multiple of ₹10. Under Section 288B, final total tax payable (after rebate, surcharge, and 4% Health & Education Cess) is also rounded to the nearest ₹10.',
   },
   {
-    q: 'When does Surcharge apply under the New Tax Regime?',
-    a: 'Surcharge applies when taxable income exceeds ₹50 Lakhs: 10% above ₹50L up to ₹1 Cr, 15% above ₹1 Cr up to ₹2 Cr, and capped at 25% above ₹2 Cr (with surcharge marginal relief near each threshold).',
+    q: 'Does this calculator estimate Monthly TDS as well?',
+    a: 'Yes. Annual tax liability divided by 12 is shown as Monthly TDS alongside your monthly in-hand take-home salary after PF, Professional Tax, and tax.',
+  },
+  {
+    q: 'When does Surcharge apply under the Old vs New Tax Regime?',
+    a: 'Surcharge applies when taxable income exceeds ₹50 Lakhs: 10% (₹50L–₹1Cr), 15% (₹1Cr–₹2Cr), 25% (₹2Cr–₹5Cr). Above ₹5 Crore, surcharge is capped at 25% under the New Tax Regime vs 37% under the Old Tax Regime (with marginal relief near thresholds).',
   },
 ];
 
@@ -152,7 +205,7 @@ export function InfoSections({
               </div>
               <button
                 type="button"
-                onClick={() => onLoadExample(ex.ctc, ex.zeroDeductions)}
+                onClick={() => onLoadExample(ex.payload)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -182,7 +235,8 @@ export function InfoSections({
           {titleFormula}
         </h2>
         <p style={{ margin: '0 0 16px', fontSize: '14px', color: '#475569' }}>
-          Under the Income Tax Act (with Section 288A &amp; 288B rounding to the nearest ₹10):
+          Active regime: <strong>{result.regime === 'new' ? 'New Tax Regime' : 'Old Tax Regime'}</strong> (with
+          Section 288A &amp; 288B rounding to nearest ₹10):
         </p>
 
         <div
@@ -198,10 +252,10 @@ export function InfoSections({
           }}
         >
           <div style={{ fontWeight: 700, color: '#2563eb', marginBottom: '8px' }}>
-            Tax = P (Slab Tax) − R (87A Rebate &amp; Relief) + S (Surcharge) + H (4% Cess) + D (Sec 288B Rounding)
+            Tax = P (Slab Tax{result.cryptoTax > 0 ? ' + VDA' : ''}) − R (87A Rebate &amp; Relief) + S (Surcharge) + H (4% Cess) + D (Rounding)
           </div>
           <div>
-            = {formatINR(result.slabTax)} − {formatINR(result.rebate87A + result.marginalRelief87A)} +{' '}
+            = {formatINR(result.slabTax + result.cryptoTax)} − {formatINR(result.rebate87A + result.marginalRelief87A)} +{' '}
             {formatINR(result.surcharge)} + {formatINR(result.cess)} +{' '}
             {result.roundingAdjustment >= 0 ? `+₹${result.roundingAdjustment}` : `−₹${Math.abs(result.roundingAdjustment)}`}{' '}
             = <strong style={{ color: '#059669' }}>{formatINR(result.totalTax)}</strong>
@@ -209,7 +263,7 @@ export function InfoSections({
         </div>
       </section>
 
-      {/* Tax Slabs Table */}
+      {/* Active Slabs Table */}
       <section id="slab-table" className="card" style={{ padding: '24px' }}>
         <div
           style={{
@@ -222,7 +276,7 @@ export function InfoSections({
           }}
         >
           <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
-            {titleSlabs} ({result.fyConfig.label})
+            {titleSlabs} ({result.regime === 'new' ? result.fyConfig.label : 'Old Regime'})
           </h2>
           <span
             style={{
@@ -234,7 +288,8 @@ export function InfoSections({
               borderRadius: '999px',
             }}
           >
-            Standard Deduction: {formatINR(result.fyConfig.standardDeduction)}
+            Standard Deduction (Salaried):{' '}
+            {formatINR(result.regime === 'new' ? result.fyConfig.standardDeduction : result.fyConfig.oldStandardDeduction)}
           </span>
         </div>
 
@@ -287,10 +342,159 @@ export function InfoSections({
         >
           <Info size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
           <span>
-            4% Health &amp; Education Cess applies on tax payable (after Section 87A rebate and surcharge).
-            Section 87A rebate makes tax ₹0 up to {formatINR(result.fyConfig.rebateLimit)} taxable income (
-            {formatINR(result.fyConfig.zeroTaxGrossSalary)} gross salary with ₹75,000 standard deduction).
+            4% Health &amp; Education Cess applies on tax payable (after Section 87A rebate and surcharge). For resident
+            individuals under the New Regime ({result.fyConfig.shortLabel}), Section 87A rebate makes tax ₹0 up to{' '}
+            {formatINR(result.fyConfig.rebateLimit)} normal taxable income ({formatINR(result.fyConfig.zeroTaxGrossSalary)}{' '}
+            gross salary with ₹75,000 standard deduction).
           </span>
+        </div>
+      </section>
+
+      {/* Side-by-Side Old vs New Comparison Reference Tables */}
+      <section id="regime-comparison-guide" className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <div>
+          <h2 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
+            New vs Old Tax Regime: Slabs, Deductions &amp; Salary Comparison
+          </h2>
+          <p style={{ margin: '0 0 14px', fontSize: '14px', color: '#475569' }}>
+            Side-by-side comparison for FY 2025-26 &amp; FY 2026-27 (AY 2027-28). Under the Old Regime, resident senior
+            citizens (60–80) get ₹3,00,000 nil exemption and super senior citizens (80+) get ₹5,00,000 nil exemption.
+          </p>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+              <thead>
+                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                  <th style={{ padding: '10px 12px', fontWeight: 700, color: '#1e293b' }}>New Regime Taxable Income</th>
+                  <th style={{ padding: '10px 12px', fontWeight: 700, color: '#2563eb' }}>New Rate</th>
+                  <th style={{ padding: '10px 12px', fontWeight: 700, color: '#1e293b' }}>Old Regime (&lt;60 / NRI)</th>
+                  <th style={{ padding: '10px 12px', fontWeight: 700, color: '#475569' }}>Old Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ['Up to ₹4,00,000', 'Nil', 'Up to ₹2,50,000', 'Nil'],
+                  ['₹4,00,001 – ₹8,00,000', '5%', '₹2,50,001 – ₹5,00,000', '5%'],
+                  ['₹8,00,001 – ₹12,00,000', '10%', '₹5,00,001 – ₹10,00,000', '20%'],
+                  ['₹12,00,001 – ₹16,00,000', '15%', 'Above ₹10,00,000', '30%'],
+                  ['₹16,00,001 – ₹20,00,000', '20%', '—', '—'],
+                  ['₹20,00,001 – ₹24,00,000', '25%', '—', '—'],
+                  ['Above ₹24,00,000', '30%', '—', '—'],
+                ].map((r) => (
+                  <tr key={r[0]} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 500 }}>{r[0]}</td>
+                    <td style={{ padding: '10px 12px', fontWeight: 700, color: '#2563eb' }}>{r[1]}</td>
+                    <td style={{ padding: '10px 12px', fontWeight: 500 }}>{r[2]}</td>
+                    <td style={{ padding: '10px 12px', fontWeight: 600 }}>{r[3]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Deductions Matrix */}
+        <div>
+          <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+            Tax Deductions: Old vs New Tax Regime
+          </h3>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+              <thead>
+                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                  <th style={{ padding: '10px 12px', fontWeight: 700 }}>Tax Benefit</th>
+                  <th style={{ padding: '10px 12px', fontWeight: 700 }}>Old Tax Regime</th>
+                  <th style={{ padding: '10px 12px', fontWeight: 700 }}>New Tax Regime</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DEDUCTION_COMPARISON_ROWS.map((row) => (
+                  <tr key={row.benefit} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: '#0f172a' }}>{row.benefit}</td>
+                    <td style={{ padding: '10px 12px', color: '#334155' }}>{row.oldVal}</td>
+                    <td style={{ padding: '10px 12px', color: '#334155' }}>{row.newVal}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Salary-Wise Breakdown & Surcharge */}
+        <div className="grid-2 grid-2-equal">
+          <div>
+            <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+              Salary-Wise Tax Comparison (Without Extra Deductions)
+            </h3>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                    <th style={{ padding: '9px 10px' }}>Taxable Income</th>
+                    <th style={{ padding: '9px 10px' }}>New Regime</th>
+                    <th style={{ padding: '9px 10px' }}>Old Regime</th>
+                    <th style={{ padding: '9px 10px', color: '#059669' }}>Savings</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SALARY_WISE_ROWS.map((r) => (
+                    <tr key={r.income} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '9px 10px', fontWeight: 600 }}>{r.income}</td>
+                      <td style={{ padding: '9px 10px' }}>{r.newTax}</td>
+                      <td style={{ padding: '9px 10px' }}>{r.oldTax}</td>
+                      <td style={{ padding: '9px 10px', fontWeight: 700, color: '#059669' }}>{r.savings}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+              Surcharge Rates &amp; Historical New Regime Evolution
+            </h3>
+            <div style={{ overflowX: 'auto', marginBottom: '14px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                    <th style={{ padding: '9px 10px' }}>Taxable Income Tier</th>
+                    <th style={{ padding: '9px 10px' }}>Old Regime</th>
+                    <th style={{ padding: '9px 10px' }}>New Regime</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ['₹50 Lakhs to ₹1 Crore', '10%', '10%'],
+                    ['₹1 Crore to ₹2 Crores', '15%', '15%'],
+                    ['₹2 Crores to ₹5 Crores', '25%', '25%'],
+                    ['More than ₹5 Crores', '37%', '25% (Capped)'],
+                  ].map((r) => (
+                    <tr key={r[0]} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '9px 10px', fontWeight: 600 }}>{r[0]}</td>
+                      <td style={{ padding: '9px 10px' }}>{r[1]}</td>
+                      <td style={{ padding: '9px 10px', fontWeight: 700, color: '#2563eb' }}>{r[2]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div
+              style={{
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '10px',
+                padding: '12px',
+                fontSize: '12.5px',
+                color: '#475569',
+                lineHeight: 1.55,
+              }}
+            >
+              <strong>Historical New Regime Evolution:</strong> FY 2023-24 had 0–3L–6L–9L–12L–15L slabs (₹50k std ded.,
+              ₹7L rebate); FY 2024-25 widened 5% to 3L–7L and raised standard deduction to ₹75,000; FY 2025-26 &amp;
+              FY 2026-27 widened slabs to 4L steps up to ₹24L with ₹12L Section 87A rebate (zero tax up to ₹12.75L salary).
+            </div>
+          </div>
         </div>
       </section>
 
