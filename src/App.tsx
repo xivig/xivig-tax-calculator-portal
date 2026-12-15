@@ -1,20 +1,18 @@
 import {
   Award,
-  Calculator,
   CheckCircle2,
-  Globe,
   Info,
-  Menu,
   RotateCcw,
   Scale,
-  Search,
   Share2,
   ShieldCheck,
   Sparkles,
-  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { DonutChart } from './components/DonutChart';
+import { Footer } from './components/Footer';
+import { Header, type ThemeMode } from './components/Header';
+import { HomePage } from './components/HomePage';
 import { InfoSections, type WorkedExamplePayload } from './components/InfoSections';
 import { SearchModal } from './components/SearchModal';
 import { ShareModal } from './components/ShareModal';
@@ -33,6 +31,7 @@ import {
 import { UI_COPY, type Language } from './lib/translations';
 
 type InputTab = 'salary' | 'income' | 'deductions';
+type PortalView = 'home' | 'calculator';
 
 const QUICK_PRESETS = [
   { label: '₹7.75L (Zero Tax)', ctc: 7_75_000 },
@@ -64,7 +63,22 @@ function parseInitialState() {
     return Number.isFinite(val) && val >= 0 ? Math.round(val) : fallback;
   };
 
+  const viewParam = params.get('view');
+  const hasCalculatorParams = [
+    'salary',
+    'fy',
+    'regime',
+    'empNps',
+    'empPf',
+    'erPf',
+    'gratuity',
+    'profTax',
+  ].some((key) => params.has(key));
+  const view: PortalView =
+    viewParam === 'home' ? 'home' : viewParam === 'calculator' || hasCalculatorParams ? 'calculator' : 'home';
+
   return {
+    view,
     fy,
     regimeMode,
     ctc,
@@ -94,21 +108,21 @@ function NumericRow({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-        <label htmlFor={id} style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+        <label htmlFor={id} style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
           {label}
         </label>
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            background: '#ffffff',
-            border: '1px solid #cbd5e1',
+            background: 'var(--bg-input)',
+            border: '1px solid var(--border-strong)',
             borderRadius: '10px',
             padding: '5px 10px',
             width: '150px',
           }}
         >
-          <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b', marginRight: '6px' }}>₹</span>
+          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', marginRight: '6px' }}>₹</span>
           <input
             id={id}
             type="number"
@@ -136,19 +150,34 @@ function NumericRow({
               fontSize: '14px',
               fontWeight: 700,
               textAlign: 'right',
-              color: '#0f172a',
+              color: 'var(--text-primary)',
             }}
           />
         </div>
       </div>
-      {hint && <div style={{ fontSize: '11.5px', color: '#64748b' }}>{hint}</div>}
+      {hint && <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{hint}</div>}
     </div>
   );
+}
+
+function getInitialTheme(): ThemeMode {
+  try {
+    const attr = document.documentElement.getAttribute('data-theme');
+    if (attr === 'dark' || attr === 'light') return attr;
+    const saved = localStorage.getItem('xivig-global-theme');
+    if (saved === 'dark') return 'dark';
+    if (saved === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
 }
 
 export function App() {
   const initial = useMemo(parseInitialState, []);
 
+  const [activeView, setActiveView] = useState<PortalView>(initial.view);
+  const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
   const [fy, setFy] = useState<FinancialYear>(initial.fy);
   const [regimeMode, setRegimeMode] = useState<RegimeMode>(initial.regimeMode);
   const [inspectedRegime, setInspectedRegime] = useState<'new' | 'old'>('new');
@@ -186,6 +215,7 @@ export function App() {
   const [sec80TTA, setSec80TTA] = useState<number>(0);
 
   const [lang, setLang] = useState<Language>('en');
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -193,15 +223,61 @@ export function App() {
   const t = UI_COPY[lang];
 
   useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    root.setAttribute('data-bs-theme', theme);
+    root.style.colorScheme = theme;
+    root.style.backgroundColor = theme === 'dark' ? '#080b0e' : '#f6f8fc';
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', theme === 'dark' ? '#080b0e' : '#f6f8fc');
+    }
+    try {
+      localStorage.setItem('xivig-global-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    const fyShort = FY_CONFIGS[fy].shortLabel;
+    const zeroLimit = formatINRCompact(FY_CONFIGS[fy].zeroTaxGrossSalary);
+    if (activeView === 'home') {
+      document.title = `XivCalculator — Income Tax Calculator ${fyShort} (New & Old Regimes)`;
+    } else if (regimeMode === 'old') {
+      document.title = `Old Tax Regime Calculator ${fyShort} (80C, 80D & HRA) | XivCalculator`;
+    } else if (regimeMode === 'compare') {
+      document.title = `Old vs New Tax Regime Calculator ${fyShort} | XivCalculator`;
+    } else {
+      document.title = `New Tax Regime Calculator ${fyShort} (Zero Tax up to ${zeroLimit}) | XivCalculator`;
+    }
+  }, [activeView, fy, lang, regimeMode]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsSearchOpen((v) => !v);
+      } else if (e.key === 'Escape') {
+        setIsSearchOpen(false);
+        setIsShareOpen(false);
+        setIsMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (activeView !== 'calculator' || !pendingScrollId) return;
+    const frame = window.requestAnimationFrame(() => {
+      const el = document.getElementById(pendingScrollId);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      setPendingScrollId(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeView, pendingScrollId]);
 
   function handleCtcChange(nextCtc: number) {
     const safeCtc = Math.max(0, Math.round(nextCtc));
@@ -331,6 +407,7 @@ export function App() {
 
   const shareUrl = useMemo(() => {
     const url = new URL(window.location.href);
+    url.searchParams.delete('view');
     url.searchParams.set('fy', fy);
     url.searchParams.set('regime', regimeMode);
     url.searchParams.set('salary', String(ctc));
@@ -346,8 +423,45 @@ export function App() {
   const maxPf24 = Math.round(result.basicSalary * 0.24);
   const maxGratuity = Math.round(result.basicSalary * 0.0962);
 
+  function openHome() {
+    setIsMobileMenuOpen(false);
+    setPendingScrollId(null);
+    setActiveView('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openCalculator(options?: {
+    ctc?: number;
+    fy?: FinancialYear;
+    regimeMode?: RegimeMode;
+    tab?: InputTab;
+    sectionId?: string;
+  }) {
+    setIsMobileMenuOpen(false);
+    if (options?.fy) setFy(options.fy);
+    if (options?.ctc !== undefined) handleCtcChange(options.ctc);
+    if (options?.regimeMode) {
+      setRegimeMode(options.regimeMode);
+      if (options.regimeMode === 'old') setInspectedRegime('old');
+      if (options.regimeMode === 'new') setInspectedRegime('new');
+    }
+    if (options?.tab) setActiveTab(options.tab);
+
+    setActiveView('calculator');
+    if (options?.sectionId) {
+      setPendingScrollId(options.sectionId);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   function scrollToSection(id: string) {
     setIsMobileMenuOpen(false);
+    if (activeView !== 'calculator') {
+      setActiveView('calculator');
+      setPendingScrollId(id);
+      return;
+    }
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   }
@@ -355,218 +469,37 @@ export function App() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Top Navbar */}
-      <header
-        className="no-print"
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 40,
-          background: 'rgb(255 255 255 / 0.94)',
-          backdropFilter: 'blur(8px)',
-          borderBottom: '1px solid #e2e8f0',
-        }}
-      >
-        <div
-          className="container"
-          style={{
-            height: '64px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '28px' }}>
-            <a
-              href="#top"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '10px',
-                textDecoration: 'none',
-                color: '#0f172a',
-                fontWeight: 800,
-                fontSize: '18px',
-                letterSpacing: '-0.02em',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <span
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '10px',
-                  background: 'linear-gradient(135deg, #2563eb 0%, #10b981 100%)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#ffffff',
-                }}
-              >
-                <Calculator size={18} />
-              </span>
-              {t.brand}
-            </a>
-
-            <nav
-              aria-label="Primary sections"
-              style={{ display: 'none', gap: '20px', alignItems: 'center' }}
-              className="desktop-nav"
-            >
-              {[
-                { label: 'Calculator', id: 'calculator' },
-                { label: 'Tax Slabs', id: 'slab-table' },
-                { label: 'Old vs New', id: 'regime-comparison-guide' },
-                { label: 'Examples', id: 'worked-examples' },
-                { label: 'FAQs', id: 'faqs' },
-              ].map((nav) => (
-                <button
-                  key={nav.id}
-                  type="button"
-                  onClick={() => scrollToSection(nav.id)}
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#475569',
-                    fontSize: '14px',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    padding: '6px 4px',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {nav.label}
-                </button>
-              ))}
-            </nav>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <button
-              type="button"
-              onClick={() => setIsSearchOpen(true)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                border: '1px solid #e2e8f0',
-                background: '#f8fafc',
-                color: '#64748b',
-                borderRadius: '10px',
-                padding: '7px 12px',
-                fontSize: '13px',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <Search size={15} />
-              <span>Search</span>
-              <kbd
-                style={{
-                  fontSize: '11px',
-                  padding: '1px 5px',
-                  borderRadius: '4px',
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                Ctrl K
-              </kbd>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                border: '1px solid #e2e8f0',
-                background: '#ffffff',
-                color: '#334155',
-                borderRadius: '10px',
-                padding: '7px 12px',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <Globe size={15} />
-              {lang === 'en' ? 'English' : 'हिन्दी'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen((v) => !v)}
-              aria-label="Toggle navigation menu"
-              className="mobile-menu-btn"
-              style={{
-                border: '1px solid #e2e8f0',
-                background: '#ffffff',
-                borderRadius: '10px',
-                padding: '7px',
-                cursor: 'pointer',
-                color: '#334155',
-              }}
-            >
-              {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
-          </div>
-        </div>
-
-        {isMobileMenuOpen && (
-          <div
-            style={{
-              borderTop: '1px solid #e2e8f0',
-              background: '#ffffff',
-              padding: '12px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-            }}
-          >
-            {[
-              { label: 'Calculator', id: 'calculator' },
-              { label: 'Tax Slabs', id: 'slab-table' },
-              { label: 'Old vs New Guide', id: 'regime-comparison-guide' },
-              { label: 'Worked Examples', id: 'worked-examples' },
-              { label: 'FAQs', id: 'faqs' },
-            ].map((nav) => (
-              <button
-                key={nav.id}
-                type="button"
-                onClick={() => scrollToSection(nav.id)}
-                style={{
-                  border: 'none',
-                  background: '#f8fafc',
-                  textAlign: 'left',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  color: '#0f172a',
-                  cursor: 'pointer',
-                }}
-              >
-                {nav.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </header>
-
-      <style>{`
-        @media (min-width: 960px) {
-          .desktop-nav { display: flex !important; }
-          .mobile-menu-btn { display: none !important; }
-        }
-      `}</style>
+      <Header
+        activeView={activeView}
+        fy={fy}
+        lang={lang}
+        theme={theme}
+        brand={t.brand}
+        navHomeLabel={t.navHome}
+        navCalculatorLabel={t.navCalculator}
+        isMobileMenuOpen={isMobileMenuOpen}
+        onToggleMobileMenu={() => setIsMobileMenuOpen((v) => !v)}
+        onOpenHome={openHome}
+        onOpenCalculator={openCalculator}
+        onJumpToSection={scrollToSection}
+        onOpenSearch={() => setIsSearchOpen(true)}
+        onOpenShare={() => setIsShareOpen(true)}
+        onToggleLang={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+      />
 
       {/* Main Content */}
       <main id="top" className="container" style={{ paddingTop: '20px', paddingBottom: '48px', flex: 1 }}>
-        {/* FY Switcher Tabs + Trust Chips */}
+        {activeView === 'home' ? (
+          <HomePage
+            lang={lang}
+            selectedFy={fy}
+            onSelectFy={setFy}
+            onOpenCalculator={openCalculator}
+          />
+        ) : (
+          <>
+            {/* FY Switcher Tabs + Trust Chips */}
         <div
           className="no-print"
           style={{
@@ -590,13 +523,13 @@ export function App() {
                   onClick={() => setFy(fyKey)}
                   style={{
                     padding: '9px 16px',
-                    borderRadius: '10px',
+                    borderRadius: '999px',
                     fontSize: '13px',
                     fontWeight: 600,
                     cursor: 'pointer',
-                    border: active ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                    background: active ? '#eff6ff' : '#ffffff',
-                    color: active ? '#1d4ed8' : '#475569',
+                    border: active ? '1px solid var(--xv-brand)' : '1px solid var(--border)',
+                    background: active ? 'var(--brand-soft)' : 'var(--bg-card)',
+                    color: active ? 'var(--brand-text)' : 'var(--text-secondary)',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -607,13 +540,13 @@ export function App() {
           </div>
 
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '12px', fontWeight: 600 }}>
-            <span style={{ background: '#ecfdf5', color: '#047857', padding: '5px 10px', borderRadius: '999px' }}>
+            <span style={{ background: 'var(--emerald-soft)', color: 'var(--emerald-text)', padding: '5px 10px', borderRadius: '999px' }}>
               ✓ Finance Act 2026
             </span>
-            <span style={{ background: '#f5f3ff', color: '#6d28d9', padding: '5px 10px', borderRadius: '999px' }}>
+            <span style={{ background: 'var(--violet-soft)', color: 'var(--violet-text)', padding: '5px 10px', borderRadius: '999px' }}>
               ⚖ Compare Old vs New
             </span>
-            <span style={{ background: '#f1f5f9', color: '#334155', padding: '5px 10px', borderRadius: '999px' }}>
+            <span style={{ background: 'var(--bg-subtle)', color: 'var(--text-secondary)', padding: '5px 10px', borderRadius: '999px' }}>
               Resident &amp; NRI
             </span>
           </div>
@@ -621,9 +554,24 @@ export function App() {
 
         {/* Hero Header */}
         <div style={{ marginBottom: '24px' }}>
-          <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '8px' }}>
-            {t.breadcrumbHome} / {t.breadcrumbCategory} /{' '}
-            <span style={{ color: '#0f172a', fontWeight: 500 }}>Income Tax Calculator {fy}</span>
+          <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' }}>
+            <button
+              type="button"
+              onClick={openHome}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                padding: 0,
+                fontSize: 'inherit',
+                fontWeight: 600,
+                color: 'var(--brand-text)',
+                cursor: 'pointer',
+              }}
+            >
+              {t.breadcrumbHome}
+            </button>{' '}
+            / {t.breadcrumbCategory} /{' '}
+            <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Income Tax Calculator {fy}</span>
           </div>
           <div
             style={{
@@ -641,13 +589,16 @@ export function App() {
                   fontSize: 'clamp(24px, 3vw, 32px)',
                   fontWeight: 800,
                   letterSpacing: '-0.02em',
-                  color: '#0f172a',
+                  color: 'var(--text-primary)',
                 }}
               >
-                New Tax Regime Calculator {FY_CONFIGS[fy].shortLabel} (Zero Tax up to{' '}
-                {formatINRCompact(FY_CONFIGS[fy].zeroTaxGrossSalary)})
+                {regimeMode === 'old'
+                  ? `Old Tax Regime Calculator ${FY_CONFIGS[fy].shortLabel} (80C, 80D, HRA & NPS)`
+                  : regimeMode === 'compare'
+                    ? `Old vs New Tax Regime Calculator ${FY_CONFIGS[fy].shortLabel}`
+                    : `New Tax Regime Calculator ${FY_CONFIGS[fy].shortLabel} (Zero Tax up to ${formatINRCompact(FY_CONFIGS[fy].zeroTaxGrossSalary)})`}
               </h1>
-              <p style={{ margin: 0, fontSize: '15px', color: '#475569', maxWidth: '760px' }}>
+              <p style={{ margin: 0, fontSize: '15px', color: 'var(--text-secondary)', maxWidth: '760px' }}>
                 Estimate income tax and monthly take-home pay under the New &amp; Old Tax Regimes for Resident &amp; NRI
                 taxpayers, including ₹75,000 standard deduction, Section 87A rebate, NPS (80CCD-2), and Chapter VI-A deductions.
               </p>
@@ -661,18 +612,18 @@ export function App() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '12px',
-                padding: '10px 16px',
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-strong)',
+                borderRadius: '999px',
+                padding: '10px 18px',
                 fontSize: '14px',
                 fontWeight: 600,
-                color: '#0f172a',
+                color: 'var(--text-primary)',
                 cursor: 'pointer',
                 boxShadow: 'var(--shadow-sm)',
               }}
             >
-              <Share2 size={16} color="#2563eb" />
+              <Share2 size={16} color="var(--xv-brand)" />
               {t.shareBtn}
             </button>
           </div>
@@ -684,7 +635,7 @@ export function App() {
           <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
             {/* Regime Selection Strip */}
             <div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '8px' }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '8px' }}>
                 Regime Selection
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
@@ -706,18 +657,18 @@ export function App() {
                         if (opt.key === 'new') setInspectedRegime('new');
                       }}
                       style={{
-                        border: selected ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
-                        background: selected ? '#eff6ff' : '#ffffff',
+                        border: selected ? '1.5px solid var(--xv-brand)' : '1px solid var(--border)',
+                        background: selected ? 'var(--brand-soft)' : 'var(--bg-card)',
                         borderRadius: '12px',
                         padding: '8px 10px',
                         textAlign: 'left',
                         cursor: 'pointer',
                       }}
                     >
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: selected ? '#1d4ed8' : '#0f172a' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: selected ? 'var(--brand-text)' : 'var(--text-primary)' }}>
                         {opt.title}
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>{opt.sub}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{opt.sub}</div>
                     </button>
                   );
                 })}
@@ -731,9 +682,9 @@ export function App() {
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, 1fr)',
-                background: '#f1f5f9',
+                background: 'var(--bg-subtle)',
                 padding: '4px',
-                borderRadius: '12px',
+                borderRadius: '999px',
                 gap: '4px',
               }}
             >
@@ -754,14 +705,14 @@ export function App() {
                     onClick={() => setActiveTab(tab.key)}
                     style={{
                       border: 'none',
-                      borderRadius: '9px',
+                      borderRadius: '999px',
                       padding: '8px 6px',
                       fontSize: '12.5px',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      background: active ? '#ffffff' : 'transparent',
-                      color: active ? '#0f172a' : '#64748b',
-                      boxShadow: active ? '0 1px 2px rgb(15 23 42 / 0.08)' : 'none',
+                      background: active ? 'var(--bg-card)' : 'transparent',
+                      color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                      boxShadow: active ? 'var(--shadow-sm)' : 'none',
                     }}
                   >
                     {tab.label}
@@ -791,7 +742,7 @@ export function App() {
                     style={{
                       fontSize: '12px',
                       fontWeight: 700,
-                      color: '#64748b',
+                      color: 'var(--text-muted)',
                       textTransform: 'uppercase',
                       marginBottom: '8px',
                     }}
@@ -807,9 +758,9 @@ export function App() {
                           type="button"
                           onClick={() => handleCtcChange(preset.ctc)}
                           style={{
-                            border: selected ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                            background: selected ? '#2563eb' : '#f8fafc',
-                            color: selected ? '#ffffff' : '#334155',
+                            border: selected ? '1px solid var(--xv-brand)' : '1px solid var(--border)',
+                            background: selected ? 'var(--xv-brand)' : 'var(--bg-subtle)',
+                            color: selected ? '#ffffff' : 'var(--text-secondary)',
                             borderRadius: '999px',
                             padding: '6px 12px',
                             fontSize: '12px',
@@ -831,20 +782,20 @@ export function App() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '12px',
-                    background: '#ecfdf5',
-                    border: '1px solid #a7f3d0',
+                    background: 'var(--emerald-soft)',
+                    border: '1px solid var(--emerald-border)',
                     borderRadius: '12px',
                     padding: '12px 14px',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <CheckCircle2 size={18} color="#059669" />
+                    <CheckCircle2 size={18} color="var(--emerald-text)" />
                     <div>
-                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#065f46' }}>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--emerald-text)' }}>
                         {t.stdDeductionLabel}:{' '}
                         {employmentType === 'salaried' ? formatINR(result.standardDeduction) : '₹0 (Non-Salaried)'}
                       </div>
-                      <div style={{ fontSize: '12px', color: '#047857' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                         {employmentType === 'salaried'
                           ? '₹75,000 in New Regime / ₹50,000 in Old Regime'
                           : 'Standard deduction applies to Salaried / Pensioners only'}
@@ -855,8 +806,9 @@ export function App() {
                     style={{
                       fontSize: '11px',
                       fontWeight: 700,
-                      color: '#065f46',
-                      background: '#d1fae5',
+                      color: 'var(--emerald-text)',
+                      background: 'var(--bg-card)',
+                      border: '1px solid var(--emerald-border)',
                       padding: '4px 10px',
                       borderRadius: '999px',
                       whiteSpace: 'nowrap',
@@ -887,10 +839,10 @@ export function App() {
                 {/* PF, Gratuity & Professional Tax Group */}
                 <div
                   style={{
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid var(--border)',
                     borderRadius: '14px',
                     padding: '16px',
-                    background: '#f8fafc',
+                    background: 'var(--bg-subtle)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '16px',
@@ -898,9 +850,9 @@ export function App() {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                     <div>
-                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{t.pfGratuityGroup}</div>
-                      <div style={{ fontSize: '12px', color: '#64748b' }}>
-                        {t.basicSalaryLabel}: <strong style={{ color: '#0f172a' }}>{formatINR(result.basicSalary)}</strong>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{t.pfGratuityGroup}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        {t.basicSalaryLabel}: <strong style={{ color: 'var(--text-primary)' }}>{formatINR(result.basicSalary)}</strong>
                       </div>
                     </div>
                     <button
@@ -910,11 +862,11 @@ export function App() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '5px',
-                        border: '1px solid #cbd5e1',
-                        background: '#ffffff',
-                        color: '#475569',
-                        borderRadius: '8px',
-                        padding: '5px 10px',
+                        border: '1px solid var(--border-strong)',
+                        background: 'var(--bg-card)',
+                        color: 'var(--text-secondary)',
+                        borderRadius: '999px',
+                        padding: '5px 12px',
                         fontSize: '12px',
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -978,7 +930,7 @@ export function App() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
                   <div>
-                    <label htmlFor="taxpayer-type" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                    <label htmlFor="taxpayer-type" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
                       Taxpayer Type
                     </label>
                     <select
@@ -989,10 +941,11 @@ export function App() {
                         width: '100%',
                         padding: '9px 10px',
                         borderRadius: '10px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid var(--border-strong)',
                         fontSize: '13px',
                         fontWeight: 600,
-                        background: '#ffffff',
+                        background: 'var(--bg-input)',
+                        color: 'var(--text-primary)',
                       }}
                     >
                       <option value="resident">Resident</option>
@@ -1001,7 +954,7 @@ export function App() {
                   </div>
 
                   <div>
-                    <label htmlFor="age-group" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                    <label htmlFor="age-group" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
                       Age Group
                     </label>
                     <select
@@ -1012,10 +965,11 @@ export function App() {
                         width: '100%',
                         padding: '9px 10px',
                         borderRadius: '10px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid var(--border-strong)',
                         fontSize: '13px',
                         fontWeight: 600,
-                        background: '#ffffff',
+                        background: 'var(--bg-input)',
+                        color: 'var(--text-primary)',
                       }}
                     >
                       <option value="below60">Below 60</option>
@@ -1025,7 +979,7 @@ export function App() {
                   </div>
 
                   <div>
-                    <label htmlFor="employment-type" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                    <label htmlFor="employment-type" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px' }}>
                       Employment
                     </label>
                     <select
@@ -1036,10 +990,11 @@ export function App() {
                         width: '100%',
                         padding: '9px 10px',
                         borderRadius: '10px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid var(--border-strong)',
                         fontSize: '13px',
                         fontWeight: 600,
-                        background: '#ffffff',
+                        background: 'var(--bg-input)',
+                        color: 'var(--text-primary)',
                       }}
                     >
                       <option value="salaried">Salaried</option>
@@ -1053,12 +1008,12 @@ export function App() {
                 {taxpayerType === 'nri' && (
                   <div
                     style={{
-                      background: '#fffbeb',
-                      border: '1px solid #fde68a',
+                      background: 'var(--amber-soft)',
+                      border: '1px solid var(--amber-border)',
                       borderRadius: '10px',
                       padding: '10px 12px',
                       fontSize: '12.5px',
-                      color: '#92400e',
+                      color: 'var(--amber-text)',
                     }}
                   >
                     <strong>NRI Rule Applied:</strong> NRIs do not qualify for Section 87A tax rebate or senior-citizen
@@ -1068,16 +1023,16 @@ export function App() {
 
                 <div
                   style={{
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid var(--border)',
                     borderRadius: '14px',
                     padding: '16px',
-                    background: '#f8fafc',
+                    background: 'var(--bg-subtle)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '14px',
                   }}
                 >
-                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
                     Additional Income Sources (Yearly)
                   </div>
                   <NumericRow
@@ -1127,12 +1082,12 @@ export function App() {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       gap: '10px',
-                      background: '#eff6ff',
-                      border: '1px solid #bfdbfe',
+                      background: 'var(--brand-soft)',
+                      border: '1px solid var(--brand-border)',
                       borderRadius: '12px',
                       padding: '10px 12px',
                       fontSize: '12.5px',
-                      color: '#1e3a8a',
+                      color: 'var(--brand-text-strong)',
                     }}
                   >
                     <span>These deductions apply in Old Regime &amp; Comparison mode.</span>
@@ -1141,10 +1096,10 @@ export function App() {
                       onClick={() => setRegimeMode('compare')}
                       style={{
                         border: 'none',
-                        background: '#2563eb',
+                        background: 'var(--xv-brand)',
                         color: '#ffffff',
-                        borderRadius: '8px',
-                        padding: '6px 10px',
+                        borderRadius: '999px',
+                        padding: '6px 14px',
                         fontSize: '12px',
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -1158,10 +1113,10 @@ export function App() {
 
                 <div
                   style={{
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid var(--border)',
                     borderRadius: '14px',
                     padding: '16px',
-                    background: '#f8fafc',
+                    background: 'var(--bg-subtle)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '14px',
@@ -1242,8 +1197,8 @@ export function App() {
             {regimeMode === 'compare' && (
               <div className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
-                    <Scale size={17} color="#2563eb" />
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    <Scale size={17} color="var(--xv-brand)" />
                     Old vs New Regime Comparison
                   </div>
                   <span
@@ -1252,8 +1207,8 @@ export function App() {
                       fontWeight: 700,
                       padding: '4px 10px',
                       borderRadius: '999px',
-                      background: '#ecfdf5',
-                      color: '#059669',
+                      background: 'var(--emerald-soft)',
+                      color: 'var(--emerald-text)',
                     }}
                   >
                     {comparison.recommended === 'equal'
@@ -1281,18 +1236,18 @@ export function App() {
                           padding: '12px 14px',
                           borderRadius: '12px',
                           cursor: 'pointer',
-                          border: isInspecting ? '2px solid #2563eb' : '1px solid #e2e8f0',
-                          background: isWinner ? '#ecfdf5' : '#f8fafc',
+                          border: isInspecting ? '2px solid var(--xv-brand)' : '1px solid var(--border)',
+                          background: isWinner ? 'var(--emerald-soft)' : 'var(--bg-subtle)',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>{item.title}</span>
-                          {isWinner && <Award size={15} color="#059669" />}
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>{item.title}</span>
+                          {isWinner && <Award size={15} color="var(--emerald-text)" />}
                         </div>
-                        <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
+                        <div style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
                           {formatINR(item.data.totalTax)}
                         </div>
-                        <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
+                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
                           {isInspecting ? 'Showing breakdown below' : 'Click to inspect'}
                         </div>
                       </button>
@@ -1304,7 +1259,7 @@ export function App() {
 
             <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
                   {result.fyConfig.shortLabel} {result.regime === 'new' ? 'NEW TAX REGIME' : 'OLD TAX REGIME'} •{' '}
                   {taxpayerType.toUpperCase()}
                 </span>
@@ -1317,8 +1272,8 @@ export function App() {
                     fontWeight: 700,
                     padding: '4px 12px',
                     borderRadius: '999px',
-                    background: result.totalTax === 0 ? '#ecfdf5' : '#eff6ff',
-                    color: result.totalTax === 0 ? '#059669' : '#1d4ed8',
+                    background: result.totalTax === 0 ? 'var(--emerald-soft)' : 'var(--brand-soft)',
+                    color: result.totalTax === 0 ? 'var(--emerald-text)' : 'var(--brand-text)',
                   }}
                 >
                   {result.totalTax === 0 ? (
@@ -1332,7 +1287,7 @@ export function App() {
               </div>
 
               <div>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', letterSpacing: '0.04em' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
                   {t.totalTaxPayable}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap', marginTop: '4px' }}>
@@ -1342,18 +1297,18 @@ export function App() {
                       fontSize: 'clamp(34px, 4vw, 44px)',
                       fontWeight: 800,
                       letterSpacing: '-0.03em',
-                      color: result.totalTax === 0 ? '#059669' : '#0f172a',
+                      color: result.totalTax === 0 ? 'var(--emerald-text)' : 'var(--text-primary)',
                     }}
                   >
                     {result.totalTax >= 1_00_000 ? formatINRCompact(result.totalTax) : formatINR(result.totalTax)}
                   </span>
                   {result.totalTax >= 1_00_000 && (
-                    <span style={{ fontSize: '15px', fontWeight: 600, color: '#64748b' }}>
+                    <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-muted)' }}>
                       ({formatINR(result.totalTax)})
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '13px', color: '#475569', marginTop: '4px' }}>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                   Effective Tax Rate: <strong>{formatPercent(result.effectiveTaxRate)}</strong> • Monthly TDS:{' '}
                   <strong>{formatINR(result.monthlyTds)}/mo</strong>
                 </div>
@@ -1363,8 +1318,8 @@ export function App() {
               {result.totalTax === 0 && result.totalGrossIncomeAllSources > 0 ? (
                 <div
                   style={{
-                    background: 'linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%)',
-                    border: '1px solid #a7f3d0',
+                    background: 'var(--emerald-soft)',
+                    border: '1px solid var(--emerald-border)',
                     borderRadius: '14px',
                     padding: '14px 16px',
                     display: 'flex',
@@ -1387,7 +1342,7 @@ export function App() {
                   >
                     <Sparkles size={22} />
                   </div>
-                  <div style={{ fontSize: '13px', color: '#065f46', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: '13px', color: 'var(--emerald-text)', lineHeight: 1.5 }}>
                     <strong>Zero Income Tax!</strong>{' '}
                     {result.isZeroTaxByRebate
                       ? `Your taxable income (${formatINR(result.taxableIncome)}) qualifies for full Section 87A rebate (${formatINR(result.rebate87A)} saved).`
@@ -1397,12 +1352,12 @@ export function App() {
               ) : result.marginalRelief87A > 0 ? (
                 <div
                   style={{
-                    background: '#eff6ff',
-                    border: '1px solid #bfdbfe',
+                    background: 'var(--brand-soft)',
+                    border: '1px solid var(--brand-border)',
                     borderRadius: '14px',
                     padding: '12px 14px',
                     fontSize: '13px',
-                    color: '#1e40af',
+                    color: 'var(--brand-text-strong)',
                   }}
                 >
                   <strong>Marginal Relief Applied:</strong> Saved{' '}
@@ -1414,8 +1369,8 @@ export function App() {
               {/* Monthly In-Hand Banner */}
               <div
                 style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border)',
                   borderRadius: '14px',
                   padding: '16px',
                   display: 'flex',
@@ -1426,15 +1381,15 @@ export function App() {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>{t.inHandMonthly}</div>
-                  <div style={{ fontSize: '26px', fontWeight: 800, color: '#059669', marginTop: '2px' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>{t.inHandMonthly}</div>
+                  <div style={{ fontSize: '26px', fontWeight: 800, color: 'var(--emerald-text)', marginTop: '2px' }}>
                     {formatINR(result.inHandMonthly)}
                     <span style={{ fontSize: '14px', fontWeight: 600 }}>/mo</span>
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>Take-Home Share</div>
-                  <div style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Take-Home Share</div>
+                  <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
                     {formatPercent(result.inHandPercent, 1)} of Income
                   </div>
                 </div>
@@ -1442,29 +1397,29 @@ export function App() {
 
               {/* 4 Summary Tiles */}
               <div className="summary-tiles">
-                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px' }}>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>{t.inHandYearly}</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
+                <div style={{ border: '1px solid var(--border)', borderRadius: '12px', padding: '12px 14px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t.inHandYearly}</div>
+                  <div style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
                     {formatINR(result.inHandYearly)}
                   </div>
                 </div>
-                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px' }}>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>{t.taxableIncome}</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
+                <div style={{ border: '1px solid var(--border)', borderRadius: '12px', padding: '12px 14px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t.taxableIncome}</div>
+                  <div style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
                     {formatINR(result.taxableIncome)}
                   </div>
                 </div>
-                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px' }}>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>{t.standardDeduction}</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>
+                <div style={{ border: '1px solid var(--border)', borderRadius: '12px', padding: '12px 14px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t.standardDeduction}</div>
+                  <div style={{ fontSize: '17px', fontWeight: 800, color: 'var(--emerald-text)', marginTop: '4px' }}>
                     {formatINR(result.standardDeduction)}
                   </div>
                 </div>
-                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px' }}>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                <div style={{ border: '1px solid var(--border)', borderRadius: '12px', padding: '12px 14px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                     {result.regime === 'old' ? 'Old Regime Deductions' : t.empNpsDeduction}
                   </div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>
+                  <div style={{ fontSize: '17px', fontWeight: 800, color: 'var(--brand-text)', marginTop: '4px' }}>
                     {formatINR(
                       result.regime === 'old'
                         ? result.chapter6ADeductions + result.allowableEmployerNps
@@ -1481,7 +1436,7 @@ export function App() {
         <section className="grid-2 grid-2-equal" style={{ marginTop: '24px' }}>
           {/* Calculation Ledger */}
           <div className="card" style={{ padding: '24px' }}>
-            <h2 style={{ margin: '0 0 16px', fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
+            <h2 style={{ margin: '0 0 16px', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
               {result.regime === 'new' ? t.calcSummaryTitle : 'Old Regime Tax Calculation Summary'}
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px' }}>
@@ -1492,7 +1447,7 @@ export function App() {
                       {
                         label: 'Less: Employer PF & Gratuity',
                         value: `−${formatINR(result.employerComponentsRemoved)}`,
-                        color: '#475569',
+                        color: 'var(--text-secondary)',
                       },
                     ]
                   : []),
@@ -1505,21 +1460,21 @@ export function App() {
                           result.otherNormalIncome >= 0
                             ? `+${formatINR(result.otherNormalIncome)}`
                             : `−${formatINR(Math.abs(result.otherNormalIncome))}`,
-                        color: '#334155',
+                        color: 'var(--text-secondary)',
                       },
                     ]
                   : []),
                 {
                   label: 'Less: Standard Deduction (Sec 16)',
                   value: `−${formatINR(result.standardDeduction)}`,
-                  color: '#059669',
+                  color: 'var(--emerald-text)',
                 },
                 ...(result.allowableEmployerNps > 0
                   ? [
                       {
                         label: 'Less: Employer NPS (Sec 80CCD-2)',
                         value: `−${formatINR(result.allowableEmployerNps)}`,
-                        color: '#059669',
+                        color: 'var(--emerald-text)',
                       },
                     ]
                   : []),
@@ -1528,7 +1483,7 @@ export function App() {
                       {
                         label: 'Less: Chapter VI-A, HRA, LTA & Sec 24b',
                         value: `−${formatINR(result.chapter6ADeductions)}`,
-                        color: '#059669',
+                        color: 'var(--emerald-text)',
                       },
                     ]
                   : []),
@@ -1537,7 +1492,7 @@ export function App() {
                       {
                         label: 'Add: Crypto / VDA Income (30% u/s 115BBH)',
                         value: `+${formatINR(result.cryptoIncome)}`,
-                        color: '#334155',
+                        color: 'var(--text-secondary)',
                       },
                     ]
                   : []),
@@ -1556,7 +1511,7 @@ export function App() {
                       {
                         label: 'Less: Section 87A Rebate',
                         value: `−${formatINR(result.rebate87A)}`,
-                        color: '#059669',
+                        color: 'var(--emerald-text)',
                       },
                     ]
                   : []),
@@ -1565,7 +1520,7 @@ export function App() {
                       {
                         label: 'Less: Section 87A Marginal Relief',
                         value: `−${formatINR(result.marginalRelief87A)}`,
-                        color: '#059669',
+                        color: 'var(--emerald-text)',
                       },
                     ]
                   : []),
@@ -1589,7 +1544,7 @@ export function App() {
                           result.roundingAdjustment > 0
                             ? `+₹${result.roundingAdjustment}`
                             : `−₹${Math.abs(result.roundingAdjustment)}`,
-                        color: '#64748b',
+                        color: 'var(--text-muted)',
                       },
                     ]
                   : []),
@@ -1598,7 +1553,7 @@ export function App() {
                   value: formatINR(result.totalTax),
                   bold: true,
                   divider: true,
-                  color: result.totalTax === 0 ? '#059669' : '#0f172a',
+                  color: result.totalTax === 0 ? 'var(--emerald-text)' : 'var(--text-primary)',
                 },
               ].map((row) => (
                 <div
@@ -1608,9 +1563,9 @@ export function App() {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     paddingTop: row.divider ? '10px' : '2px',
-                    borderTop: row.divider ? '1px solid #e2e8f0' : 'none',
+                    borderTop: row.divider ? '1px solid var(--border)' : 'none',
                     fontWeight: row.bold ? 700 : 500,
-                    color: row.color ?? '#0f172a',
+                    color: row.color ?? 'var(--text-primary)',
                   }}
                 >
                   <span>{row.label}</span>
@@ -1623,7 +1578,7 @@ export function App() {
           {/* Slab Breakdown */}
           <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
             <div>
-              <h2 style={{ margin: '0 0 16px', fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
+              <h2 style={{ margin: '0 0 16px', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
                 {t.slabBreakdownTitle} ({result.regime === 'new' ? 'New' : 'Old'})
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -1638,19 +1593,19 @@ export function App() {
                         alignItems: 'center',
                         padding: '10px 12px',
                         borderRadius: '10px',
-                        background: active ? '#f8fafc' : '#ffffff',
-                        border: `1px solid ${active ? '#cbd5e1' : '#f1f5f9'}`,
-                        opacity: active ? 1 : 0.6,
+                        background: active ? 'var(--bg-subtle)' : 'var(--bg-card)',
+                        border: `1px solid ${active ? 'var(--border-strong)' : 'var(--border-subtle)'}`,
+                        opacity: active ? 1 : 0.65,
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{row.label}</div>
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>
+                        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{row.label}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                           {row.rate === 0 ? '0% Nil' : `${Math.round(row.rate * 100)}%`} on{' '}
                           {formatINR(row.taxableAmount)}
                         </div>
                       </div>
-                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
                         {formatINR(row.taxAmount)}
                       </div>
                     </div>
@@ -1664,12 +1619,12 @@ export function App() {
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '10px',
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
+                background: 'var(--brand-soft)',
+                border: '1px solid var(--brand-border)',
                 borderRadius: '12px',
                 padding: '12px',
                 fontSize: '13px',
-                color: '#1e3a8a',
+                color: 'var(--brand-text-strong)',
               }}
             >
               <Info size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
@@ -1686,7 +1641,7 @@ export function App() {
 
         {/* Distribution Chart Card */}
         <section className="card" style={{ padding: '24px', marginTop: '24px' }}>
-          <h2 style={{ margin: '0 0 18px', fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
+          <h2 style={{ margin: '0 0 18px', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
             {t.distributionTitle}
           </h2>
           <DonutChart
@@ -1709,41 +1664,20 @@ export function App() {
           titleSlabs={t.slabTableTitle}
           titleFaq={t.faqTitle}
         />
+          </>
+        )}
       </main>
 
-      {/* Footer */}
-      <footer
-        className="no-print"
-        style={{
-          background: '#0f172a',
-          color: '#cbd5e1',
-          padding: '32px 16px',
-          fontSize: '13px',
-        }}
-      >
-        <div
-          className="container"
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '16px',
-          }}
-        >
-          <div>
-            <div style={{ fontWeight: 700, color: '#ffffff', fontSize: '15px', marginBottom: '4px' }}>
-              FinCalculator • Income Tax Calculator (Old &amp; New Regime)
-            </div>
-            <div>
-              Updated for Finance Act 2026 — FY 2024-25, FY 2025-26, and FY 2026-27 (AY 2027-28).
-            </div>
-          </div>
-          <div style={{ color: '#94a3b8' }}>
-            Disclaimer: For informational &amp; tax-planning purposes. Consult a CA for complex filings or DTAA claims.
-          </div>
-        </div>
-      </footer>
+      <Footer
+        lang={lang}
+        fy={fy}
+        brand={t.brand}
+        onOpenHome={openHome}
+        onOpenCalculator={openCalculator}
+        onJumpToSection={scrollToSection}
+        onOpenShare={() => setIsShareOpen(true)}
+        onSelectFy={setFy}
+      />
 
       <ShareModal
         isOpen={isShareOpen}
@@ -1756,8 +1690,7 @@ export function App() {
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         onSelectPreset={(presetCtc, nextFy) => {
-          if (nextFy) setFy(nextFy);
-          handleCtcChange(presetCtc);
+          openCalculator({ ctc: presetCtc, fy: nextFy });
         }}
         onJumpToSection={scrollToSection}
       />

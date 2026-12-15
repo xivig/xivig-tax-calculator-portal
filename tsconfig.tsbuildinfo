@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/components/donutchart.tsx","./src/components/infosections.tsx","./src/components/searchmodal.tsx","./src/components/sharemodal.tsx","./src/components/sliderfield.tsx","./src/lib/formatters.ts","./src/lib/taxengine.test.ts","./src/lib/taxengine.ts","./src/lib/translations.ts"],"version":"5.7.3"}

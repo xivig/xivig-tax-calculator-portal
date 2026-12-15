@@ -3,6 +3,12 @@ node_modules/
 dist/
 dist-ssr/
 *.local
+*.tsbuildinfo
+
+# Environment variables
+.env
+.env.*
+!.env.example
 
 # Logs
 npm-debug.log*

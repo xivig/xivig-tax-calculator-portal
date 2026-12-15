@@ -17,6 +17,7 @@ const SEARCH_ITEMS = [
   { title: '₹30L CTC Calculation', category: 'Preset', ctc: 30_00_000 },
   { title: '₹50L CTC Calculation', category: 'Preset', ctc: 50_00_000 },
   { title: 'Tax Slabs Table (FY 2026-27)', category: 'Section', sectionId: 'slab-table' },
+  { title: 'Old vs New Tax Regime Comparison Guide', category: 'Section', sectionId: 'regime-comparison-guide' },
   { title: 'Worked Examples (₹12.75L, ₹12.85L Marginal Relief, ₹15L)', category: 'Section', sectionId: 'worked-examples' },
   { title: 'New Regime Tax Formula & Section 288A/288B', category: 'Section', sectionId: 'tax-formula' },
   { title: 'New Tax Regime FAQs', category: 'Section', sectionId: 'faqs' },
@@ -53,9 +54,10 @@ export function SearchModal({ isOpen, onClose, onSelectPreset, onJumpToSection }
         style={{
           width: '100%',
           maxWidth: '520px',
-          background: '#ffffff',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border)',
           borderRadius: '16px',
-          boxShadow: '0 24px 48px -12px rgb(15 23 42 / 0.25)',
+          boxShadow: 'var(--shadow-lg)',
           overflow: 'hidden',
         }}
       >
@@ -65,10 +67,10 @@ export function SearchModal({ isOpen, onClose, onSelectPreset, onJumpToSection }
             alignItems: 'center',
             gap: '10px',
             padding: '14px 16px',
-            borderBottom: '1px solid #e2e8f0',
+            borderBottom: '1px solid var(--border)',
           }}
         >
-          <Search size={18} color="#64748b" />
+          <Search size={18} color="var(--text-muted)" />
           <input
             autoFocus
             type="text"
@@ -79,15 +81,16 @@ export function SearchModal({ isOpen, onClose, onSelectPreset, onJumpToSection }
               flex: 1,
               border: 'none',
               outline: 'none',
+              background: 'transparent',
               fontSize: '14px',
-              color: '#0f172a',
+              color: 'var(--text-primary)',
             }}
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)' }}
           >
             <X size={18} />
           </button>
@@ -95,7 +98,7 @@ export function SearchModal({ isOpen, onClose, onSelectPreset, onJumpToSection }
 
         <div style={{ maxHeight: '340px', overflowY: 'auto', padding: '8px' }}>
           {filtered.length === 0 ? (
-            <div style={{ padding: '20px', textAlign: 'center', fontSize: '13px', color: '#64748b' }}>
+            <div style={{ padding: '20px', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)' }}>
               No matching presets or sections found.
             </div>
           ) : (
@@ -123,9 +126,9 @@ export function SearchModal({ isOpen, onClose, onSelectPreset, onJumpToSection }
                   justifyContent: 'space-between',
                   cursor: 'pointer',
                   fontSize: '14px',
-                  color: '#0f172a',
+                  color: 'var(--text-primary)',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#f1f5f9')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-subtle)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
               >
                 <span style={{ fontWeight: 500 }}>{item.title}</span>
@@ -135,8 +138,8 @@ export function SearchModal({ isOpen, onClose, onSelectPreset, onJumpToSection }
                     fontWeight: 600,
                     padding: '2px 8px',
                     borderRadius: '999px',
-                    background: item.category === 'Preset' ? '#eff6ff' : '#f1f5f9',
-                    color: item.category === 'Preset' ? '#2563eb' : '#475569',
+                    background: item.category === 'Preset' ? 'var(--brand-soft)' : 'var(--bg-subtle)',
+                    color: item.category === 'Preset' ? 'var(--brand-text)' : 'var(--text-secondary)',
                   }}
                 >
                   {item.category}

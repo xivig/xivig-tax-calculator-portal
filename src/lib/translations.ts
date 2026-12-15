@@ -4,6 +4,8 @@ export const UI_COPY: Record<
   Language,
   {
     brand: string;
+    navHome: string;
+    navCalculator: string;
     breadcrumbHome: string;
     breadcrumbCategory: string;
     shareBtn: string;
@@ -35,7 +37,9 @@ export const UI_COPY: Record<
   }
 > = {
   en: {
-    brand: 'FinCalculator',
+    brand: 'XivCalculator',
+    navHome: 'Home',
+    navCalculator: 'Calculator',
     breadcrumbHome: 'Home',
     breadcrumbCategory: 'Tax & Salary',
     shareBtn: 'Share Calculation',
@@ -66,7 +70,9 @@ export const UI_COPY: Record<
     faqTitle: 'New Tax Regime FAQs',
   },
   hi: {
-    brand: 'FinCalculator',
+    brand: 'XivCalculator',
+    navHome: 'होम',
+    navCalculator: 'कैलकुलेटर',
     breadcrumbHome: 'होम',
     breadcrumbCategory: 'टैक्स और सैलरी',
     shareBtn: 'गणना शेयर करें',

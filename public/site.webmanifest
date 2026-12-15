@@ -1,0 +1,31 @@
+{
+  "name": "XivCalculator — Indian Income Tax & Salary Portal",
+  "short_name": "XivCalculator",
+  "description": "Calculate Indian income tax and monthly take-home pay for FY 2026-27, FY 2025-26, and FY 2024-25 under New and Old Tax Regimes.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#4059e8",
+  "icons": [
+    {
+      "src": "./favicon-16x16.png",
+      "sizes": "16x16",
+      "type": "image/png"
+    },
+    {
+      "src": "./favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

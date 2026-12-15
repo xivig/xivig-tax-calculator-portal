@@ -3,11 +3,114 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>New Tax Regime Calculator FY 2026-27 (Zero Tax up to ₹12.75L) | FinCalculator</title>
+    <title>XivCalculator — Income Tax Calculator FY 2026-27 (New &amp; Old Regimes)</title>
     <meta
       name="description"
-      content="Calculate Indian income tax on salary for FY 2026-27 (AY 2027-28) under the New Tax Regime with ₹75,000 standard deduction, Section 87A rebate up to ₹12L taxable income, marginal relief, surcharge, cess, and Employer NPS (80CCD-2)."
+      content="Calculate Indian income tax and monthly in-hand salary for FY 2026-27 (AY 2027-28) under New &amp; Old Tax Regimes — ₹75,000 standard deduction, Sec 87A zero-tax up to ₹12.75L, Resident &amp; NRI rules, NPS 80CCD(2), and 80C/80D/HRA."
     />
+    <meta
+      name="keywords"
+      content="income tax calculator FY 2026-27, AY 2027-28 tax calculator, new tax regime calculator, old vs new tax regime, in hand salary calculator India, Section 87A rebate, 12.75 lakh zero tax, XivCalculator"
+    />
+    <meta name="author" content="XivCalculator" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+    <link rel="icon" href="./favicon.ico" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <meta name="theme-color" content="#f6f8fc" />
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="XivCalculator" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="XivCalculator — Income Tax Calculator FY 2026-27 (New &amp; Old Regimes)" />
+    <meta
+      property="og:description"
+      content="Compare New vs Old Tax Regimes, verify ₹12.75L zero-tax eligibility u/s 87A, model PF/NPS/HRA/80C, and compute monthly take-home salary instantly."
+    />
+    <meta property="og:image" content="./apple-touch-icon.png" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="XivCalculator — Income Tax Calculator FY 2026-27" />
+    <meta
+      name="twitter:description"
+      content="Compare New vs Old Tax Regimes for FY 2026-27 (AY 2027-28) with ₹75,000 Standard Deduction, Sec 87A rebate, surcharge, and monthly take-home pay."
+    />
+    <meta name="twitter:image" content="./apple-touch-icon.png" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "XivCalculator — Indian Income Tax & Salary Portal",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web",
+            "inLanguage": ["en", "hi"],
+            "description": "Interactive Indian income tax and monthly take-home salary calculator supporting FY 2026-27, FY 2025-26, and FY 2024-25 across New and Old Tax Regimes for Resident and NRI taxpayers.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How is income tax zero up to ₹12.75 Lakhs in FY 2026-27?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Salaried individuals receive a ₹75,000 Standard Deduction under the New Tax Regime. On ₹12,75,000 gross salary, taxable income is ₹12,00,000 and the ₹60,000 slab tax is 100% offset by Section 87A rebate for resident individuals."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can NRIs claim Section 87A tax rebate in India?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Under Indian Income Tax law, Section 87A rebate applies only to Resident individuals. NRIs can still compute their tax under New and Old Regimes in XivCalculator."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does XivCalculator compare Old vs New Tax Regimes?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. XivCalculator provides a side-by-side Old vs New Regime comparison including Section 80C, 80D, HRA, LTA, Home Loan Interest u/s 24(b), and Employer NPS u/s 80CCD(2)."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('xivig-global-theme') || 'light';
+          var effective =
+            saved === 'auto'
+              ? window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : saved === 'dark'
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', effective);
+          document.documentElement.setAttribute('data-bs-theme', effective);
+          document.documentElement.style.colorScheme = effective;
+          document.documentElement.style.backgroundColor = effective === 'dark' ? '#080b0e' : '#f6f8fc';
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

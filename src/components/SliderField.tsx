@@ -46,7 +46,7 @@ export function SliderField({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <label htmlFor={id} style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>
+          <label htmlFor={id} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
             {label}
           </label>
           {infoText && (
@@ -56,8 +56,8 @@ export function SliderField({
               aria-label={`More info about ${label}`}
               style={{
                 border: 'none',
-                background: showInfo ? '#dbeafe' : '#f1f5f9',
-                color: showInfo ? '#2563eb' : '#64748b',
+                background: showInfo ? 'var(--brand-soft)' : 'var(--bg-subtle)',
+                color: showInfo ? 'var(--brand-text)' : 'var(--text-muted)',
                 width: '20px',
                 height: '20px',
                 borderRadius: '999px',
@@ -77,14 +77,14 @@ export function SliderField({
           style={{
             display: 'flex',
             alignItems: 'center',
-            background: '#f8fafc',
-            border: '1px solid #cbd5e1',
+            background: 'var(--bg-input)',
+            border: '1px solid var(--border-strong)',
             borderRadius: '10px',
             padding: '6px 10px',
             minWidth: '150px',
           }}
         >
-          <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b', marginRight: '6px' }}>₹</span>
+          <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)', marginRight: '6px' }}>₹</span>
           <input
             id={id}
             type="number"
@@ -109,7 +109,7 @@ export function SliderField({
               outline: 'none',
               fontSize: '15px',
               fontWeight: 700,
-              color: '#0f172a',
+              color: 'var(--text-primary)',
               textAlign: 'right',
             }}
           />
@@ -120,9 +120,9 @@ export function SliderField({
         <div
           style={{
             fontSize: '12px',
-            color: '#334155',
-            background: '#eff6ff',
-            border: '1px solid #bfdbfe',
+            color: 'var(--brand-text-strong)',
+            background: 'var(--brand-soft)',
+            border: '1px solid var(--brand-border)',
             borderRadius: '8px',
             padding: '8px 10px',
           }}
@@ -141,7 +141,7 @@ export function SliderField({
         value={clampedForSlider}
         onChange={(e) => onChange(Number(e.target.value))}
         style={{
-          background: `linear-gradient(to right, #2563eb 0%, #2563eb ${fillPercent}%, #e2e8f0 ${fillPercent}%, #e2e8f0 100%)`,
+          background: `linear-gradient(to right, var(--xv-brand) 0%, var(--xv-brand) ${fillPercent}%, var(--border) ${fillPercent}%, var(--border) 100%)`,
         }}
       />
 
@@ -151,11 +151,11 @@ export function SliderField({
           justifyContent: 'space-between',
           alignItems: 'center',
           fontSize: '12px',
-          color: '#64748b',
+          color: 'var(--text-muted)',
         }}
       >
         <span>{compactBounds ? formatINRCompact(min) : formatINR(min)}</span>
-        {helperRight && <span style={{ color: '#475569', fontWeight: 500 }}>{helperRight}</span>}
+        {helperRight && <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{helperRight}</span>}
         <span>{compactBounds ? formatINRCompact(max) : formatINR(max)}</span>
       </div>
 
@@ -163,9 +163,9 @@ export function SliderField({
         <div
           style={{
             fontSize: '12px',
-            color: '#92400e',
-            background: '#fffbeb',
-            border: '1px solid #fde68a',
+            color: 'var(--amber-text)',
+            background: 'var(--amber-soft)',
+            border: '1px solid var(--amber-border)',
             borderRadius: '8px',
             padding: '7px 10px',
           }}

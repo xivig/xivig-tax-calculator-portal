@@ -83,7 +83,7 @@ export function DonutChart({
             cy="110"
             r={radius}
             fill="none"
-            stroke="#e2e8f0"
+            stroke="var(--border)"
             strokeWidth={strokeWidth}
           />
           {ctc > 0 &&
@@ -129,10 +129,10 @@ export function DonutChart({
             padding: '0 44px',
           }}
         >
-          <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>
+          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             {activeSegment ? activeSegment.label : 'Annual CTC'}
           </span>
-          <span style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
+          <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
             {activeSegment ? formatINRCompact(activeSegment.value) : formatINRCompact(ctc)}
           </span>
           {activeSegment && (
@@ -155,8 +155,8 @@ export function DonutChart({
               justifyContent: 'space-between',
               padding: '12px 14px',
               borderRadius: '12px',
-              background: hovered === seg.key ? '#f8fafc' : '#ffffff',
-              border: `1px solid ${hovered === seg.key ? seg.color : '#e2e8f0'}`,
+              background: hovered === seg.key ? 'var(--bg-subtle)' : 'var(--bg-card)',
+              border: `1px solid ${hovered === seg.key ? seg.color : 'var(--border)'}`,
               transition: 'border-color 0.15s ease, background 0.15s ease',
               cursor: 'pointer',
             }}
@@ -172,17 +172,17 @@ export function DonutChart({
                 }}
               />
               <div>
-                <div style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>{seg.label}</div>
-                <div style={{ fontSize: '12px', color: '#64748b' }}>
+                <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{seg.label}</div>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                   {formatPercent(seg.percent, 1)} of CTC
                 </div>
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
                 {formatINRCompact(seg.value)}
               </div>
-              <div style={{ fontSize: '12px', color: '#64748b' }}>{formatINR(seg.value)}/yr</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{formatINR(seg.value)}/yr</div>
             </div>
           </div>
         ))}

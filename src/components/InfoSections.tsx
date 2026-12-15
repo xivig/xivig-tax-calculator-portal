@@ -37,8 +37,8 @@ const WORKED_EXAMPLES: Array<{
   {
     title: '₹12.75L Gross Salary',
     badge: 'Zero Tax (Sec 87A)',
-    badgeColor: '#059669',
-    badgeBg: '#ecfdf5',
+    badgeColor: 'var(--emerald-text)',
+    badgeBg: 'var(--emerald-soft)',
     summary: 'Standard deduction (₹75,000) brings taxable income to ₹12,00,000. Full ₹60,000 Sec 87A rebate makes tax ₹0.',
     taxText: '₹0 Tax',
     payload: { ctc: 12_75_000, zeroDeductions: true, regimeMode: 'new' },
@@ -46,8 +46,8 @@ const WORKED_EXAMPLES: Array<{
   {
     title: '₹12.85L Marginal Relief',
     badge: 'Marginal Relief',
-    badgeColor: '#2563eb',
-    badgeBg: '#eff6ff',
+    badgeColor: 'var(--brand-text)',
+    badgeBg: 'var(--brand-soft)',
     summary: 'Taxable income ₹12,10,000 has ₹61,500 slab tax, capped at ₹10,000 excess over ₹12L (+4% cess = ₹10,400).',
     taxText: '₹10,400 Tax',
     payload: { ctc: 12_85_000, zeroDeductions: true, regimeMode: 'new' },
@@ -55,8 +55,8 @@ const WORKED_EXAMPLES: Array<{
   {
     title: 'Ms. Riya: Old vs New',
     badge: 'Compare Both',
-    badgeColor: '#6d28d9',
-    badgeBg: '#f5f3ff',
+    badgeColor: 'var(--violet-text)',
+    badgeBg: 'var(--violet-soft)',
     summary: '₹15L salary + ₹50k freelance + ₹7k interest + ₹1.5L home loan interest. New Regime saves ₹1,19,810 vs Old.',
     taxText: 'Save ₹1.20 L',
     payload: {
@@ -70,8 +70,8 @@ const WORKED_EXAMPLES: Array<{
   {
     title: '₹20L Salaried CTC',
     badge: '20% Slab Bracket',
-    badgeColor: '#475569',
-    badgeBg: '#f1f5f9',
+    badgeColor: 'var(--text-secondary)',
+    badgeBg: 'var(--bg-subtle)',
     summary: 'Taxable income ₹17,56,900 with default PF/gratuity results in ₹1,57,440 tax (7.87% effective rate).',
     taxText: '₹1,57,440 Tax',
     payload: { ctc: 20_00_000, zeroDeductions: false, regimeMode: 'new' },
@@ -161,10 +161,10 @@ export function InfoSections({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', marginTop: '24px' }}>
       {/* Worked Examples */}
       <section id="worked-examples" className="card" style={{ padding: '24px' }}>
-        <h2 style={{ margin: '0 0 6px', fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
+        <h2 style={{ margin: '0 0 6px', fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
           {titleExamples}
         </h2>
-        <p style={{ margin: '0 0 18px', fontSize: '14px', color: '#475569' }}>
+        <p style={{ margin: '0 0 18px', fontSize: '14px', color: 'var(--text-secondary)' }}>
           Click any scenario below to load its exact numbers directly into the calculator.
         </p>
 
@@ -173,14 +173,14 @@ export function InfoSections({
             <div
               key={ex.title}
               style={{
-                border: '1px solid #e2e8f0',
+                border: '1px solid var(--border)',
                 borderRadius: '14px',
                 padding: '16px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 gap: '12px',
-                background: '#ffffff',
+                background: 'var(--bg-subtle)',
               }}
             >
               <div>
@@ -198,10 +198,10 @@ export function InfoSections({
                 >
                   {ex.badge}
                 </span>
-                <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {ex.title}
                 </h3>
-                <p style={{ margin: 0, fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>{ex.summary}</p>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{ex.summary}</p>
               </div>
               <button
                 type="button"
@@ -211,11 +211,11 @@ export function InfoSections({
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   width: '100%',
-                  border: '1px solid #bfdbfe',
-                  background: '#eff6ff',
-                  color: '#1d4ed8',
-                  borderRadius: '10px',
-                  padding: '8px 12px',
+                  border: '1px solid var(--brand-border)',
+                  background: 'var(--brand-soft)',
+                  color: 'var(--brand-text)',
+                  borderRadius: '999px',
+                  padding: '8px 14px',
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -231,34 +231,34 @@ export function InfoSections({
 
       {/* Live Formula Card */}
       <section id="tax-formula" className="card" style={{ padding: '24px' }}>
-        <h2 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
+        <h2 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
           {titleFormula}
         </h2>
-        <p style={{ margin: '0 0 16px', fontSize: '14px', color: '#475569' }}>
+        <p style={{ margin: '0 0 16px', fontSize: '14px', color: 'var(--text-secondary)' }}>
           Active regime: <strong>{result.regime === 'new' ? 'New Tax Regime' : 'Old Tax Regime'}</strong> (with
           Section 288A &amp; 288B rounding to nearest ₹10):
         </p>
 
         <div
           style={{
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border)',
             borderRadius: '12px',
             padding: '16px',
             fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
             fontSize: '14px',
-            color: '#0f172a',
+            color: 'var(--text-primary)',
             overflowX: 'auto',
           }}
         >
-          <div style={{ fontWeight: 700, color: '#2563eb', marginBottom: '8px' }}>
+          <div style={{ fontWeight: 700, color: 'var(--brand-text)', marginBottom: '8px' }}>
             Tax = P (Slab Tax{result.cryptoTax > 0 ? ' + VDA' : ''}) − R (87A Rebate &amp; Relief) + S (Surcharge) + H (4% Cess) + D (Rounding)
           </div>
           <div>
             = {formatINR(result.slabTax + result.cryptoTax)} − {formatINR(result.rebate87A + result.marginalRelief87A)} +{' '}
             {formatINR(result.surcharge)} + {formatINR(result.cess)} +{' '}
             {result.roundingAdjustment >= 0 ? `+₹${result.roundingAdjustment}` : `−₹${Math.abs(result.roundingAdjustment)}`}{' '}
-            = <strong style={{ color: '#059669' }}>{formatINR(result.totalTax)}</strong>
+            = <strong style={{ color: 'var(--emerald-text)' }}>{formatINR(result.totalTax)}</strong>
           </div>
         </div>
       </section>
@@ -275,15 +275,15 @@ export function InfoSections({
             marginBottom: '16px',
           }}
         >
-          <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
+          <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
             {titleSlabs} ({result.regime === 'new' ? result.fyConfig.label : 'Old Regime'})
           </h2>
           <span
             style={{
               fontSize: '12px',
               fontWeight: 600,
-              color: '#059669',
-              background: '#ecfdf5',
+              color: 'var(--emerald-text)',
+              background: 'var(--emerald-soft)',
               padding: '4px 10px',
               borderRadius: '999px',
             }}
@@ -296,28 +296,28 @@ export function InfoSections({
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
-                <th style={{ padding: '12px', fontWeight: 600, color: '#475569' }}>Taxable Income Slab</th>
-                <th style={{ padding: '12px', fontWeight: 600, color: '#475569' }}>Tax Rate</th>
-                <th style={{ padding: '12px', fontWeight: 600, color: '#475569', textAlign: 'right' }}>
+              <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
+                <th style={{ padding: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Taxable Income Slab</th>
+                <th style={{ padding: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Tax Rate</th>
+                <th style={{ padding: '12px', fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'right' }}>
                   Your Income in Slab
                 </th>
-                <th style={{ padding: '12px', fontWeight: 600, color: '#475569', textAlign: 'right' }}>
+                <th style={{ padding: '12px', fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'right' }}>
                   Slab Tax
                 </th>
               </tr>
             </thead>
             <tbody>
               {result.slabBreakdown.map((row) => (
-                <tr key={row.label} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '12px', fontWeight: 500, color: '#0f172a' }}>{row.label}</td>
-                  <td style={{ padding: '12px', color: '#334155', fontWeight: 600 }}>
+                <tr key={row.label} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                  <td style={{ padding: '12px', fontWeight: 500, color: 'var(--text-primary)' }}>{row.label}</td>
+                  <td style={{ padding: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
                     {row.rate === 0 ? 'Nil (0%)' : formatPercent(row.rate * 100, 0)}
                   </td>
-                  <td style={{ padding: '12px', textAlign: 'right', color: '#475569' }}>
+                  <td style={{ padding: '12px', textAlign: 'right', color: 'var(--text-secondary)' }}>
                     {formatINR(row.taxableAmount)}
                   </td>
-                  <td style={{ padding: '12px', textAlign: 'right', fontWeight: 600, color: '#0f172a' }}>
+                  <td style={{ padding: '12px', textAlign: 'right', fontWeight: 600, color: 'var(--text-primary)' }}>
                     {formatINR(row.taxAmount)}
                   </td>
                 </tr>
@@ -332,12 +332,12 @@ export function InfoSections({
             display: 'flex',
             alignItems: 'flex-start',
             gap: '8px',
-            background: '#eff6ff',
-            border: '1px solid #bfdbfe',
+            background: 'var(--brand-soft)',
+            border: '1px solid var(--brand-border)',
             borderRadius: '10px',
             padding: '12px',
             fontSize: '13px',
-            color: '#1e3a8a',
+            color: 'var(--brand-text-strong)',
           }}
         >
           <Info size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
@@ -353,10 +353,10 @@ export function InfoSections({
       {/* Side-by-Side Old vs New Comparison Reference Tables */}
       <section id="regime-comparison-guide" className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
         <div>
-          <h2 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
             New vs Old Tax Regime: Slabs, Deductions &amp; Salary Comparison
           </h2>
-          <p style={{ margin: '0 0 14px', fontSize: '14px', color: '#475569' }}>
+          <p style={{ margin: '0 0 14px', fontSize: '14px', color: 'var(--text-secondary)' }}>
             Side-by-side comparison for FY 2025-26 &amp; FY 2026-27 (AY 2027-28). Under the Old Regime, resident senior
             citizens (60–80) get ₹3,00,000 nil exemption and super senior citizens (80+) get ₹5,00,000 nil exemption.
           </p>
@@ -364,11 +364,11 @@ export function InfoSections({
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
-                  <th style={{ padding: '10px 12px', fontWeight: 700, color: '#1e293b' }}>New Regime Taxable Income</th>
-                  <th style={{ padding: '10px 12px', fontWeight: 700, color: '#2563eb' }}>New Rate</th>
-                  <th style={{ padding: '10px 12px', fontWeight: 700, color: '#1e293b' }}>Old Regime (&lt;60 / NRI)</th>
-                  <th style={{ padding: '10px 12px', fontWeight: 700, color: '#475569' }}>Old Rate</th>
+                <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
+                  <th style={{ padding: '10px 12px', fontWeight: 700, color: 'var(--text-primary)' }}>New Regime Taxable Income</th>
+                  <th style={{ padding: '10px 12px', fontWeight: 700, color: 'var(--brand-text)' }}>New Rate</th>
+                  <th style={{ padding: '10px 12px', fontWeight: 700, color: 'var(--text-primary)' }}>Old Regime (&lt;60 / NRI)</th>
+                  <th style={{ padding: '10px 12px', fontWeight: 700, color: 'var(--text-secondary)' }}>Old Rate</th>
                 </tr>
               </thead>
               <tbody>
@@ -381,9 +381,9 @@ export function InfoSections({
                   ['₹20,00,001 – ₹24,00,000', '25%', '—', '—'],
                   ['Above ₹24,00,000', '30%', '—', '—'],
                 ].map((r) => (
-                  <tr key={r[0]} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <tr key={r[0]} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 500 }}>{r[0]}</td>
-                    <td style={{ padding: '10px 12px', fontWeight: 700, color: '#2563eb' }}>{r[1]}</td>
+                    <td style={{ padding: '10px 12px', fontWeight: 700, color: 'var(--brand-text)' }}>{r[1]}</td>
                     <td style={{ padding: '10px 12px', fontWeight: 500 }}>{r[2]}</td>
                     <td style={{ padding: '10px 12px', fontWeight: 600 }}>{r[3]}</td>
                   </tr>
@@ -395,13 +395,13 @@ export function InfoSections({
 
         {/* Deductions Matrix */}
         <div>
-          <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+          <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>
             Tax Deductions: Old vs New Tax Regime
           </h3>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
                   <th style={{ padding: '10px 12px', fontWeight: 700 }}>Tax Benefit</th>
                   <th style={{ padding: '10px 12px', fontWeight: 700 }}>Old Tax Regime</th>
                   <th style={{ padding: '10px 12px', fontWeight: 700 }}>New Tax Regime</th>
@@ -409,10 +409,10 @@ export function InfoSections({
               </thead>
               <tbody>
                 {DEDUCTION_COMPARISON_ROWS.map((row) => (
-                  <tr key={row.benefit} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '10px 12px', fontWeight: 600, color: '#0f172a' }}>{row.benefit}</td>
-                    <td style={{ padding: '10px 12px', color: '#334155' }}>{row.oldVal}</td>
-                    <td style={{ padding: '10px 12px', color: '#334155' }}>{row.newVal}</td>
+                  <tr key={row.benefit} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>{row.benefit}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>{row.oldVal}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>{row.newVal}</td>
                   </tr>
                 ))}
               </tbody>
@@ -423,26 +423,26 @@ export function InfoSections({
         {/* Salary-Wise Breakdown & Surcharge */}
         <div className="grid-2 grid-2-equal">
           <div>
-            <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+            <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>
               Salary-Wise Tax Comparison (Without Extra Deductions)
             </h3>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                 <thead>
-                  <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                  <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
                     <th style={{ padding: '9px 10px' }}>Taxable Income</th>
                     <th style={{ padding: '9px 10px' }}>New Regime</th>
                     <th style={{ padding: '9px 10px' }}>Old Regime</th>
-                    <th style={{ padding: '9px 10px', color: '#059669' }}>Savings</th>
+                    <th style={{ padding: '9px 10px', color: 'var(--emerald-text)' }}>Savings</th>
                   </tr>
                 </thead>
                 <tbody>
                   {SALARY_WISE_ROWS.map((r) => (
-                    <tr key={r.income} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <tr key={r.income} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                       <td style={{ padding: '9px 10px', fontWeight: 600 }}>{r.income}</td>
                       <td style={{ padding: '9px 10px' }}>{r.newTax}</td>
                       <td style={{ padding: '9px 10px' }}>{r.oldTax}</td>
-                      <td style={{ padding: '9px 10px', fontWeight: 700, color: '#059669' }}>{r.savings}</td>
+                      <td style={{ padding: '9px 10px', fontWeight: 700, color: 'var(--emerald-text)' }}>{r.savings}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -451,13 +451,13 @@ export function InfoSections({
           </div>
 
           <div>
-            <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+            <h3 style={{ margin: '0 0 10px', fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>
               Surcharge Rates &amp; Historical New Regime Evolution
             </h3>
             <div style={{ overflowX: 'auto', marginBottom: '14px' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                 <thead>
-                  <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                  <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
                     <th style={{ padding: '9px 10px' }}>Taxable Income Tier</th>
                     <th style={{ padding: '9px 10px' }}>Old Regime</th>
                     <th style={{ padding: '9px 10px' }}>New Regime</th>
@@ -470,10 +470,10 @@ export function InfoSections({
                     ['₹2 Crores to ₹5 Crores', '25%', '25%'],
                     ['More than ₹5 Crores', '37%', '25% (Capped)'],
                   ].map((r) => (
-                    <tr key={r[0]} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <tr key={r[0]} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                       <td style={{ padding: '9px 10px', fontWeight: 600 }}>{r[0]}</td>
                       <td style={{ padding: '9px 10px' }}>{r[1]}</td>
-                      <td style={{ padding: '9px 10px', fontWeight: 700, color: '#2563eb' }}>{r[2]}</td>
+                      <td style={{ padding: '9px 10px', fontWeight: 700, color: 'var(--brand-text)' }}>{r[2]}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -481,12 +481,12 @@ export function InfoSections({
             </div>
             <div
               style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border)',
                 borderRadius: '10px',
                 padding: '12px',
                 fontSize: '12.5px',
-                color: '#475569',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.55,
               }}
             >
@@ -500,7 +500,7 @@ export function InfoSections({
 
       {/* FAQs */}
       <section id="faqs" className="card" style={{ padding: '24px' }}>
-        <h2 style={{ margin: '0 0 16px', fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
+        <h2 style={{ margin: '0 0 16px', fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
           {titleFaq}
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -510,7 +510,7 @@ export function InfoSections({
               <div
                 key={item.q}
                 style={{
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid var(--border)',
                   borderRadius: '12px',
                   overflow: 'hidden',
                 }}
@@ -522,7 +522,7 @@ export function InfoSections({
                   style={{
                     width: '100%',
                     textAlign: 'left',
-                    background: open ? '#f8fafc' : '#ffffff',
+                    background: open ? 'var(--bg-subtle)' : 'var(--bg-card)',
                     border: 'none',
                     padding: '14px 16px',
                     display: 'flex',
@@ -531,15 +531,15 @@ export function InfoSections({
                     gap: '12px',
                     fontSize: '15px',
                     fontWeight: 600,
-                    color: '#0f172a',
+                    color: 'var(--text-primary)',
                     cursor: 'pointer',
                   }}
                 >
                   <span>{item.q}</span>
-                  {open ? <ChevronUp size={18} color="#64748b" /> : <ChevronDown size={18} color="#64748b" />}
+                  {open ? <ChevronUp size={18} color="var(--text-muted)" /> : <ChevronDown size={18} color="var(--text-muted)" />}
                 </button>
                 {open && (
-                  <div style={{ padding: '0 16px 16px', fontSize: '14px', color: '#475569', lineHeight: 1.6 }}>
+                  <div style={{ padding: '0 16px 16px', fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6, background: 'var(--bg-subtle)' }}>
                     {item.a}
                   </div>
                 )}

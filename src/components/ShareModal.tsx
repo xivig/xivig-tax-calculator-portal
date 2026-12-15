@@ -15,8 +15,9 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
 
   if (!isOpen) return null;
 
+  const regimeLabel = result.regime === 'new' ? 'New Tax Regime' : 'Old Tax Regime';
   const whatsappText = encodeURIComponent(
-    `New Tax Regime (${result.fyConfig.label}) Calculation:\n` +
+    `${regimeLabel} (${result.fyConfig.label}) Calculation:\n` +
       `• Annual CTC: ${formatINR(result.ctc)}\n` +
       `• Taxable Income: ${formatINR(result.taxableIncome)}\n` +
       `• Total Income Tax: ${formatINR(result.totalTax)} (${formatPercent(result.effectiveTaxRate)})\n` +
@@ -57,11 +58,11 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
     // Header bar
     ctx.fillStyle = '#2563eb';
     ctx.font = '700 26px Inter, sans-serif';
-    ctx.fillText('FinCalculator', 92, 110);
+    ctx.fillText('XivCalculator', 92, 110);
 
     ctx.fillStyle = '#64748b';
     ctx.font = '600 20px Inter, sans-serif';
-    ctx.fillText(result.fyConfig.label + ' • New Tax Regime', 92, 148);
+    ctx.fillText(`${result.fyConfig.label} • ${regimeLabel}`, 92, 148);
 
     // Big Tax Number
     ctx.fillStyle = '#475569';
@@ -109,7 +110,7 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '500 16px Inter, sans-serif';
-    ctx.fillText('Generated with New Tax Regime Calculator (Sec 87A & ₹75,000 Standard Deduction)', 92, 585);
+    ctx.fillText('Generated with XivCalculator (Sec 87A, Surcharge & 4% Cess)', 92, 585);
 
     const link = document.createElement('a');
     link.download = `tax-summary-${result.fyConfig.fy}-${result.ctc}.png`;
@@ -140,10 +141,11 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
         style={{
           width: '100%',
           maxWidth: '540px',
-          background: '#ffffff',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border)',
           borderRadius: '20px',
           padding: '24px',
-          boxShadow: '0 24px 48px -12px rgb(15 23 42 / 0.25)',
+          boxShadow: 'var(--shadow-lg)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
@@ -153,8 +155,8 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
                 width: '40px',
                 height: '40px',
                 borderRadius: '12px',
-                background: '#eff6ff',
-                color: '#2563eb',
+                background: 'var(--brand-soft)',
+                color: 'var(--brand-text)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -163,10 +165,10 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
               <Sparkles size={20} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
-                Share & Export Calculation
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Share &amp; Export Calculation
               </h3>
-              <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#64748b' }}>
+              <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
                 1-Click WhatsApp, Visual Card or Print PDF
               </p>
             </div>
@@ -178,7 +180,7 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
             style={{
               border: 'none',
               background: 'transparent',
-              color: '#64748b',
+              color: 'var(--text-muted)',
               cursor: 'pointer',
               padding: '4px',
             }}
@@ -207,8 +209,8 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
               background: '#059669',
               color: '#ffffff',
               textDecoration: 'none',
-              padding: '12px 14px',
-              borderRadius: '12px',
+              padding: '12px 16px',
+              borderRadius: '999px',
               fontSize: '14px',
               fontWeight: 600,
             }}
@@ -225,11 +227,11 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
               alignItems: 'center',
               justifyContent: 'center',
               gap: '8px',
-              background: '#2563eb',
+              background: 'var(--xv-brand)',
               color: '#ffffff',
               border: 'none',
-              padding: '12px 14px',
-              borderRadius: '12px',
+              padding: '12px 16px',
+              borderRadius: '999px',
               fontSize: '14px',
               fontWeight: 600,
               cursor: 'pointer',
@@ -253,11 +255,11 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
             alignItems: 'center',
             justifyContent: 'center',
             gap: '8px',
-            background: '#f8fafc',
-            color: '#0f172a',
-            border: '1px solid #e2e8f0',
-            padding: '11px 14px',
-            borderRadius: '12px',
+            background: 'var(--bg-subtle)',
+            color: 'var(--text-primary)',
+            border: '1px solid var(--border)',
+            padding: '11px 16px',
+            borderRadius: '999px',
             fontSize: '14px',
             fontWeight: 600,
             cursor: 'pointer',
@@ -268,7 +270,7 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
         </button>
 
         <div style={{ marginTop: '20px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '8px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '8px' }}>
             Direct Link (with all current inputs pre-filled):
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
@@ -278,12 +280,12 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
               value={shareUrl}
               style={{
                 flex: 1,
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--border-strong)',
                 borderRadius: '10px',
                 padding: '9px 12px',
                 fontSize: '13px',
-                color: '#475569',
-                background: '#f8fafc',
+                color: 'var(--text-secondary)',
+                background: 'var(--bg-input)',
                 outline: 'none',
               }}
             />
@@ -294,11 +296,11 @@ export function ShareModal({ isOpen, onClose, result, shareUrl }: ShareModalProp
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                background: '#0f172a',
+                background: 'var(--hero-dark-bg)',
                 color: '#ffffff',
-                border: 'none',
-                borderRadius: '10px',
-                padding: '9px 16px',
+                border: '1px solid var(--hero-dark-border)',
+                borderRadius: '999px',
+                padding: '9px 18px',
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
