@@ -558,17 +558,8 @@ export function App() {
             <section className="elite-hero-banner">
               <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {/* Top Strip: Breadcrumb + Segmented FY Selector */}
-                <div
-                  className="no-print"
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '12px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <div className="no-print hero-top-strip">
+                  <div className="hero-meta-row" style={{ alignItems: 'center', gap: '10px' }}>
                     <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
                       <button
                         type="button"
@@ -626,16 +617,8 @@ export function App() {
                 </div>
 
                 {/* Main Title + Action Cluster */}
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-end',
-                    flexWrap: 'wrap',
-                    gap: '16px',
-                  }}
-                >
-                  <div style={{ maxWidth: '760px' }}>
+                <div className="hero-main-row">
+                  <div className="hero-mobile-center" style={{ maxWidth: '760px' }}>
                     <h1
                       style={{
                         margin: '0 0 8px',
@@ -667,7 +650,7 @@ export function App() {
                       marginal relief, surcharge, and Employer NPS.
                     </p>
 
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '12px', fontWeight: 600 }}>
+                    <div className="hero-badges-row" style={{ fontSize: '12px', fontWeight: 600 }}>
                       <span
                         className="tabular-nums"
                         style={{
@@ -718,7 +701,7 @@ export function App() {
                     </div>
                   </div>
 
-                  <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <div className="no-print hero-actions-row" style={{ alignItems: 'center' }}>
                     <button
                       type="button"
                       onClick={() => window.print()}
@@ -885,6 +868,7 @@ export function App() {
                 {/* Quick CTC Presets */}
                 <div>
                   <div
+                    className="quick-presets-label"
                     style={{
                       fontSize: '12px',
                       fontWeight: 700,
@@ -895,7 +879,7 @@ export function App() {
                   >
                     {t.quickPresets}
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  <div className="quick-presets-list">
                     {QUICK_PRESETS.map((preset) => {
                       const selected = ctc === preset.ctc;
                       return (
@@ -1022,7 +1006,7 @@ export function App() {
                     gap: '14px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <div className="spotlight-header-row">
                     <div>
                       <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
                         {t.pfGratuityGroup}
@@ -1496,7 +1480,7 @@ export function App() {
               {/* Dark Obsidian-Navy Spotlight Hero */}
               <div className="spotlight-panel">
                 <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <div className="spotlight-header-row">
                     <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.07em' }}>
                       {result.fyConfig.shortLabel} {result.regime === 'new' ? 'NEW TAX REGIME' : 'OLD TAX REGIME'} •{' '}
                       {taxpayerType.toUpperCase()}
@@ -1542,31 +1526,18 @@ export function App() {
                     </div>
                   </div>
 
-                  {/* Dual Hero Metrics: Monthly In-Hand + Total Tax Payable */}
+                  {/* Dual Hero Metrics: Total Tax Payable + Monthly In-Hand */}
                   <div className="spotlight-metrics">
                     <div>
-                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                        Monthly In-Hand
-                      </div>
-                      <div className="tabular-nums" style={{ fontSize: 'clamp(28px, 3.6vw, 36px)', fontWeight: 800, letterSpacing: '-0.03em', color: '#34d399', marginTop: '3px', lineHeight: 1.1 }}>
-                        {formatINR(result.inHandMonthly)}
-                        <span style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>/mo</span>
-                      </div>
-                      <div className="tabular-nums" style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '4px' }}>
-                        Take-home share: <strong style={{ color: '#ffffff' }}>{formatPercent(result.inHandPercent, 1)}</strong>
-                      </div>
-                    </div>
-
-                    <div className="spotlight-divider-col">
                       <div style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.06em' }}>
                         {t.totalTaxPayable}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap', marginTop: '3px' }}>
+                      <div className="spotlight-tax-value-row">
                         <span
                           data-testid="total-tax-display"
                           className="tabular-nums"
                           style={{
-                            fontSize: 'clamp(26px, 3.4vw, 32px)',
+                            fontSize: 'clamp(28px, 3.5vw, 34px)',
                             fontWeight: 800,
                             letterSpacing: '-0.03em',
                             lineHeight: 1.1,
@@ -1576,13 +1547,26 @@ export function App() {
                           {result.totalTax >= 1_00_000 ? formatINRCompact(result.totalTax) : formatINR(result.totalTax)}
                         </span>
                         {result.totalTax >= 1_00_000 && (
-                          <span className="tabular-nums" style={{ fontSize: '13px', fontWeight: 600, color: '#94a3b8' }}>
+                          <span className="tabular-nums" style={{ fontSize: '13.5px', fontWeight: 600, color: '#94a3b8' }}>
                             ({formatINR(result.totalTax)})
                           </span>
                         )}
                       </div>
                       <div className="tabular-nums" style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '4px' }}>
                         TDS: <strong style={{ color: '#ffffff' }}>{formatINR(result.monthlyTds)}/mo</strong>
+                      </div>
+                    </div>
+
+                    <div className="spotlight-divider-col">
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                        Monthly In-Hand
+                      </div>
+                      <div className="tabular-nums" style={{ fontSize: 'clamp(28px, 3.5vw, 34px)', fontWeight: 800, letterSpacing: '-0.03em', color: '#34d399', marginTop: '3px', lineHeight: 1.1 }}>
+                        {formatINR(result.inHandMonthly)}
+                        <span style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>/mo</span>
+                      </div>
+                      <div className="tabular-nums" style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '4px' }}>
+                        Take-home share: <strong style={{ color: '#ffffff' }}>{formatPercent(result.inHandPercent, 1)}</strong>
                       </div>
                     </div>
                   </div>

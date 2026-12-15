@@ -179,6 +179,7 @@ export function Header({
   }
 
   return (
+    <>
     <header
       className="no-print portal-header"
       style={{
@@ -490,7 +491,7 @@ export function Header({
             onClick={onToggleMobileMenu}
             aria-label="Toggle navigation menu"
             aria-expanded={isMobileMenuOpen}
-            className="mobile-menu-btn elite-header-chip"
+            className={`mobile-menu-btn elite-header-chip ${isMobileMenuOpen ? 'is-open' : ''}`}
             style={{
               border: '1px solid var(--border)',
               background: 'var(--bg-card)',
@@ -507,94 +508,153 @@ export function Header({
           </button>
         </div>
       </div>
+    </header>
 
       {isMobileMenuOpen && (
-        <div className="elite-mobile-drawer">
-          <button
-            type="button"
-            onClick={onOpenHome}
-            style={{
-              border: activeView === 'home' ? '1px solid var(--brand-border)' : '1px solid transparent',
-              background: activeView === 'home' ? 'var(--brand-soft)' : 'var(--bg-subtle)',
-              textAlign: 'left',
-              padding: '10px 16px',
-              borderRadius: '999px',
-              fontSize: '14px',
-              fontWeight: 700,
-              color: activeView === 'home' ? 'var(--brand-text)' : 'var(--text-primary)',
-              cursor: 'pointer',
-            }}
-          >
-            {navHomeLabel}
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenCalculator()}
-            style={{
-              border: activeView === 'calculator' ? '1px solid var(--brand-border)' : '1px solid transparent',
-              background: activeView === 'calculator' ? 'var(--brand-soft)' : 'var(--bg-subtle)',
-              textAlign: 'left',
-              padding: '10px 16px',
-              borderRadius: '999px',
-              fontSize: '14px',
-              fontWeight: 700,
-              color: activeView === 'calculator' ? 'var(--brand-text)' : 'var(--text-primary)',
-              cursor: 'pointer',
-            }}
-          >
-            {navCalculatorLabel}
-          </button>
-          {sectionLinks.map((nav) => (
-            <button
-              key={nav.id}
-              type="button"
-              onClick={() => onJumpToSection(nav.id)}
-              style={{
-                border: '1px solid transparent',
-                background: 'var(--bg-subtle)',
-                textAlign: 'left',
-                padding: '10px 16px',
-                borderRadius: '999px',
-                fontSize: '14px',
-                fontWeight: 600,
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-              }}
-            >
-              {nav.mobileLabel}
-            </button>
-          ))}
+        <div
+          className="no-print elite-mobile-backdrop"
+          onClick={onToggleMobileMenu}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
+        >
+          <div className="elite-mobile-sheet" onClick={(e) => e.stopPropagation()}>
+            {/* Header Strip */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', paddingBottom: '10px', borderBottom: '1px solid var(--border-subtle)' }}>
+              <span className="elite-menu__eyebrow">{menuCopy.eyebrow}</span>
+              <span className="elite-menu__badge">{FY_CONFIGS[fy].shortLabel}</span>
+            </div>
 
-          <div
-            style={{
-              marginTop: '4px',
-              paddingTop: '10px',
-              borderTop: '1px solid var(--border-subtle)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              flexWrap: 'wrap',
-            }}
-          >
-            <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)' }}>
-              {menuCopy.quickLabel}
-            </span>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {QUICK_MENU_PRESETS.map((preset) => (
+            {/* Primary Navigation Grid (Centered) */}
+            <div className="elite-mobile-nav-grid">
+              <button
+                type="button"
+                onClick={onOpenHome}
+                style={{
+                  border: activeView === 'home' ? '1px solid var(--brand-border)' : '1px solid var(--border)',
+                  background: activeView === 'home' ? 'var(--brand-soft)' : 'var(--bg-subtle)',
+                  textAlign: 'center',
+                  padding: '10px 12px',
+                  borderRadius: '12px',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  color: activeView === 'home' ? 'var(--brand-text)' : 'var(--text-primary)',
+                  cursor: 'pointer',
+                }}
+              >
+                {navHomeLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenCalculator()}
+                style={{
+                  border: activeView === 'calculator' ? '1px solid var(--brand-border)' : '1px solid var(--border)',
+                  background: activeView === 'calculator' ? 'var(--brand-soft)' : 'var(--bg-subtle)',
+                  textAlign: 'center',
+                  padding: '10px 12px',
+                  borderRadius: '12px',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  color: activeView === 'calculator' ? 'var(--brand-text)' : 'var(--text-primary)',
+                  cursor: 'pointer',
+                }}
+              >
+                {navCalculatorLabel}
+              </button>
+              {sectionLinks.map((nav) => (
                 <button
-                  key={preset.ctc}
+                  key={nav.id}
                   type="button"
-                  className="elite-menu__track"
-                  onClick={() => onOpenCalculator({ ctc: preset.ctc, fy, regimeMode: 'compare' })}
+                  onClick={() => onJumpToSection(nav.id)}
+                  style={{
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg-subtle)',
+                    textAlign: 'center',
+                    padding: '10px 12px',
+                    borderRadius: '12px',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer',
+                  }}
                 >
-                  {preset.label}
+                  {nav.mobileLabel}
                 </button>
               ))}
+            </div>
+
+            {/* Calculator Modules 2x2 Grid (Centered) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <span className="elite-menu__eyebrow">{menuCopy.badge}</span>
+              <div className="elite-mobile-modules-grid">
+                {menuCopy.items.map((item) => (
+                  <button
+                    key={item.title}
+                    type="button"
+                    className="elite-mobile-module-card"
+                    onClick={() => onOpenCalculator(item.options)}
+                  >
+                    <span className={`elite-menu__icon elite-menu__icon--${item.tone}`} aria-hidden="true">
+                      {renderMenuIcon(item.tone)}
+                    </span>
+                    <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.25 }}>
+                      {item.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Quick CTC Presets (Centered) */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+              <span className="elite-menu__eyebrow">{menuCopy.quickLabel}</span>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                {QUICK_MENU_PRESETS.map((preset) => (
+                  <button
+                    key={preset.ctc}
+                    type="button"
+                    className="elite-menu__track"
+                    onClick={() => onOpenCalculator({ ctc: preset.ctc, fy, regimeMode: 'new' })}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Primary Share CTA + Quick Theme/Lang Row */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '4px' }}>
+              <button
+                type="button"
+                className="elite-cta-btn"
+                onClick={() => {
+                  onToggleMobileMenu();
+                  onOpenShare();
+                }}
+                style={{
+                  width: '100%',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '11px 16px',
+                  background: 'linear-gradient(135deg, var(--xv-brand) 0%, var(--xv-brand-hover) 100%)',
+                  color: '#ffffff',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: 'var(--shadow-brand)',
+                }}
+              >
+                <Share2 size={15} />
+                <span>{lang === 'en' ? 'Share & Export Calculation' : 'गणना शेयर और एक्सपोर्ट करें'}</span>
+              </button>
             </div>
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

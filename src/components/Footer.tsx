@@ -93,9 +93,10 @@ export function Footer({
       <div className="container">
         <div className="portal-footer-grid">
           {/* Brand Column */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="portal-footer-brand" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <a
               href="#top"
+              className="portal-footer-brand-link"
               onClick={(e) => {
                 e.preventDefault();
                 onOpenHome();
@@ -145,6 +146,7 @@ export function Footer({
             </p>
 
             <div
+              className="portal-footer-privacy"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',

@@ -519,11 +519,19 @@ input[type='number'].no-spinners {
   gap: 14px;
 }
 
+.spotlight-tax-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+
 @media (min-width: 520px) {
   .spotlight-metrics {
-    grid-template-columns: 1.08fr 0.92fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 16px;
-    align-items: end;
+    align-items: start;
   }
 }
 
@@ -1044,16 +1052,189 @@ input[type='number'].no-spinners {
   box-shadow: 0 10px 24px -6px rgb(64 89 232 / 0.55) !important;
 }
 
-.elite-mobile-drawer {
-  border-top: 1px solid var(--glass-card-border);
-  background: var(--glass-card-bg);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  padding: 14px 16px 18px;
+@keyframes mobileSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mobile-menu-btn.is-open {
+  background: var(--brand-soft) !important;
+  border-color: var(--brand-border) !important;
+  color: var(--brand-text) !important;
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.elite-mobile-backdrop {
+  position: fixed;
+  inset: 66px 0 0 0;
+  z-index: 55;
+  background: rgb(15 23 42 / 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-y: auto;
+}
+
+.elite-mobile-sheet {
+  width: min(440px, 100%);
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.96);
+  border: 1px solid rgb(15 23 42 / 0.1);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  box-shadow:
+    0 28px 60px -14px rgb(16 27 51 / 0.28),
+    0 10px 24px -8px rgb(16 27 51 / 0.14);
+  padding: 16px;
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  animation: mobileSheetIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='dark'] .elite-mobile-sheet {
+  background: rgb(20 22 29 / 0.96);
+  border-color: rgb(255 255 255 / 0.12);
+  box-shadow:
+    0 28px 60px -14px rgb(0 0 0 / 0.78),
+    0 10px 24px -8px rgb(0 0 0 / 0.5);
+}
+
+.elite-mobile-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  box-shadow: var(--shadow-lg);
+}
+
+.elite-mobile-modules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.elite-mobile-module-card {
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  border-radius: 14px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.elite-mobile-module-card:hover {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  transform: translateY(-1px);
+}
+
+.hero-top-strip,
+.hero-main-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hero-top-strip {
+  align-items: center;
+}
+
+.hero-main-row {
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.hero-badges-row,
+.hero-actions-row,
+.hero-meta-row,
+.spotlight-header-row,
+.quick-presets-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spotlight-header-row {
+  justify-content: space-between;
+  align-items: center;
+}
+
+@media (max-width: 639px) {
+  .hero-top-strip,
+  .hero-main-row,
+  .hero-meta-row,
+  .hero-badges-row,
+  .hero-actions-row,
+  .quick-presets-list,
+  .spotlight-header-row {
+    justify-content: center !important;
+    align-items: center !important;
+    text-align: center;
+  }
+
+  .hero-mobile-center {
+    text-align: center;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .spotlight-panel {
+    text-align: center;
+  }
+
+  .spotlight-metrics {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .spotlight-tax-value-row {
+    justify-content: center;
+  }
+
+  .spotlight-divider-col {
+    width: 100%;
+  }
+
+  .quick-presets-label {
+    text-align: center;
+  }
+
+  .portal-footer-grid {
+    text-align: center;
+  }
+
+  .portal-footer-brand {
+    align-items: center !important;
+  }
+
+  .portal-footer-brand-link,
+  .portal-footer-privacy {
+    align-self: center !important;
+  }
+
+  .portal-footer-list {
+    align-items: center;
+  }
+
+  .portal-footer-link {
+    text-align: center;
+  }
 }
 
 .theme-toggle-eye {
