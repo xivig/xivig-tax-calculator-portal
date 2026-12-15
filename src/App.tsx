@@ -1739,7 +1739,7 @@ export function App() {
                         )}
                       </div>
                       <div className="tabular-nums" style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '4px' }}>
-                        TDS:{' '}
+                        TDS (Apr–Feb):{' '}
                         <strong style={{ color: result.totalTax === 0 ? '#6ee7b7' : '#fca5a5' }}>
                           {formatINR(result.monthlyTds)}/mo
                         </strong>
@@ -2161,7 +2161,7 @@ export function App() {
                     <span style={{ color: 'var(--text-secondary)' }}>Less: Income Tax (TDS)</span>
                     {result.totalTax > 0 && (
                       <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        Includes 4% Health &amp; Education Cess
+                        Total Tax ÷ 11 mos (Apr–Feb; ₹0 in March)
                       </div>
                     )}
                   </div>

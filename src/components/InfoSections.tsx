@@ -135,7 +135,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Does this calculator estimate Monthly TDS as well?',
-    a: 'Yes. Annual tax liability divided by 12 is shown as Monthly TDS alongside your monthly in-hand take-home salary after PF, Professional Tax, and tax.',
+    a: 'Yes. Annual tax liability divided by 11 months (April–February, with ₹0 TDS deducted in March) is shown as Monthly TDS alongside your average monthly in-hand take-home salary.',
   },
   {
     q: 'When does Surcharge apply under the Old vs New Tax Regime?',

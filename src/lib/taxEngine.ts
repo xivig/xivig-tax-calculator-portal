@@ -407,7 +407,8 @@ function computeSingleRegime(input: TaxInput, regime: 'new' | 'old'): TaxCalcula
   const roundingAdjustment = totalTax - unroundedTotalTax;
 
   const totalGrossIncomeAllSources = ctc + Math.max(0, rentalGross) + interestIncome + businessIncome + cryptoIncome;
-  const monthlyTds = Math.round(totalTax / 12);
+  // Deducted across 11 months (April–February); ₹0 TDS deducted in March
+  const monthlyTds = Math.round(totalTax / 11);
   const effectiveTaxRate = totalGrossIncomeAllSources > 0 ? (totalTax / totalGrossIncomeAllSources) * 100 : 0;
   const isZeroTaxByRebate = totalTax === 0 && slabTax > 0 && rebate87A > 0;
 

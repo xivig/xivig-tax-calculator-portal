@@ -61,7 +61,7 @@ describe('New Tax Regime Calculator FY 2026-27', () => {
     expect(res.cess).toBe(6_055);
     expect(res.roundingAdjustment).toBe(5);
     expect(res.totalTax).toBe(1_57_440);
-    expect(res.monthlyTds).toBe(13_120);
+    expect(res.monthlyTds).toBe(14_313);
     expect(res.inHandYearly).toBe(15_52_060);
   });
 
@@ -80,7 +80,7 @@ describe('New Tax Regime Calculator FY 2026-27', () => {
     expect(res.slabTax).toBe(1_85_000);
     expect(res.cess).toBe(7_400);
     expect(res.totalTax).toBe(1_92_400);
-    expect(res.monthlyTds).toBe(16_033);
+    expect(res.monthlyTds).toBe(17_491);
     expect(res.inHandYearly).toBe(18_07_600);
   });
 
