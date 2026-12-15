@@ -36,17 +36,25 @@ export function SliderField({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <label htmlFor={id} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+      <div className="slider-header-row">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            flex: '1 1 auto',
+            minWidth: 0,
+          }}
+        >
+          <label
+            htmlFor={id}
+            style={{
+              fontSize: '13.5px',
+              fontWeight: 600,
+              color: 'var(--text-primary)',
+              lineHeight: 1.35,
+            }}
+          >
             {label}
           </label>
           {infoText && (
@@ -66,6 +74,7 @@ export function SliderField({
                 justifyContent: 'center',
                 cursor: 'pointer',
                 padding: 0,
+                flexShrink: 0,
               }}
             >
               <Info size={12} />
@@ -73,22 +82,12 @@ export function SliderField({
           )}
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            background: 'var(--bg-input)',
-            border: '1px solid var(--border-strong)',
-            borderRadius: '10px',
-            padding: '6px 10px',
-            minWidth: '150px',
-          }}
-        >
-          <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)', marginRight: '6px' }}>₹</span>
+        <div className="fin-input-wrap slider-input-box">
+          <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-muted)', marginRight: '6px' }}>₹</span>
           <input
             id={id}
             type="number"
-            className="no-spinners"
+            className="no-spinners tabular-nums"
             min={min}
             value={value}
             onChange={(e) => {
@@ -107,7 +106,7 @@ export function SliderField({
               border: 'none',
               background: 'transparent',
               outline: 'none',
-              fontSize: '15px',
+              fontSize: '14.5px',
               fontWeight: 700,
               color: 'var(--text-primary)',
               textAlign: 'right',

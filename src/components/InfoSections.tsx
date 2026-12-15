@@ -172,6 +172,7 @@ export function InfoSections({
           {WORKED_EXAMPLES.map((ex) => (
             <div
               key={ex.title}
+              className="card-interactive"
               style={{
                 border: '1px solid var(--border)',
                 borderRadius: '14px',
@@ -181,6 +182,7 @@ export function InfoSections({
                 justifyContent: 'space-between',
                 gap: '12px',
                 background: 'var(--bg-subtle)',
+                transition: 'border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease',
               }}
             >
               <div>
@@ -294,7 +296,7 @@ export function InfoSections({
         </div>
 
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+          <table className="elite-table tabular-nums" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
             <thead>
               <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
                 <th style={{ padding: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Taxable Income Slab</th>
@@ -362,7 +364,7 @@ export function InfoSections({
           </p>
 
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <table className="elite-table tabular-nums" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
                   <th style={{ padding: '10px 12px', fontWeight: 700, color: 'var(--text-primary)' }}>New Regime Taxable Income</th>
@@ -399,7 +401,7 @@ export function InfoSections({
             Tax Deductions: Old vs New Tax Regime
           </h3>
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <table className="elite-table tabular-nums" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
                   <th style={{ padding: '10px 12px', fontWeight: 700 }}>Tax Benefit</th>
@@ -412,7 +414,9 @@ export function InfoSections({
                   <tr key={row.benefit} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>{row.benefit}</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>{row.oldVal}</td>
-                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>{row.newVal}</td>
+                    <td style={{ padding: '10px 12px', color: row.newVal === 'Not Allowed' ? 'var(--text-muted)' : 'var(--emerald-text)', fontWeight: row.newVal === 'Not Allowed' ? 500 : 600 }}>
+                      {row.newVal}
+                    </td>
                   </tr>
                 ))}
               </tbody>

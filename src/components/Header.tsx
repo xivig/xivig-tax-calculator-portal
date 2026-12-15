@@ -192,16 +192,16 @@ export function Header({
       </a>
 
       <div
-        className="container"
+        className="container header-inner"
         style={{
-          height: '68px',
+          height: '66px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
+          gap: '8px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: 0 }}>
           <a
             href="#top"
             onClick={(e) => {
@@ -212,11 +212,11 @@ export function Header({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '10px',
+              gap: '8px',
               textDecoration: 'none',
               color: 'var(--text-primary)',
               fontWeight: 800,
-              fontSize: '18.5px',
+              fontSize: 'clamp(16px, 4.2vw, 18.5px)',
               letterSpacing: '-0.025em',
               whiteSpace: 'nowrap',
             }}
@@ -224,11 +224,11 @@ export function Header({
             <img
               src={xivigLogo}
               alt={brand}
-              width={34}
-              height={34}
+              width={32}
+              height={32}
               style={{
-                width: '34px',
-                height: '34px',
+                width: '30px',
+                height: '30px',
                 objectFit: 'contain',
                 filter: 'drop-shadow(0 2px 8px rgba(64, 89, 232, 0.42))',
               }}
@@ -363,7 +363,7 @@ export function Header({
           </nav>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
           <button
             type="button"
             className="elite-header-chip"
@@ -371,12 +371,12 @@ export function Header({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '7px',
+              gap: '6px',
               border: '1px solid var(--border)',
               background: 'var(--bg-input)',
               color: 'var(--text-muted)',
               borderRadius: '999px',
-              padding: '7px 13px',
+              padding: '7px 10px',
               fontSize: '13px',
               fontWeight: 500,
               cursor: 'pointer',
@@ -408,12 +408,12 @@ export function Header({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px',
+              gap: '5px',
               border: '1px solid var(--border)',
               background: 'var(--bg-card)',
               color: 'var(--text-primary)',
               borderRadius: '999px',
-              padding: '7px 13px',
+              padding: '7px 10px',
               fontSize: '13px',
               fontWeight: 600,
               cursor: 'pointer',
@@ -421,7 +421,8 @@ export function Header({
             }}
           >
             <Globe size={14} />
-            <span>{lang === 'en' ? 'English' : 'हिन्दी'}</span>
+            <span className="header-lang-full">{lang === 'en' ? 'English' : 'हिन्दी'}</span>
+            <span className="header-lang-short">{lang === 'en' ? 'EN' : 'HI'}</span>
           </button>
 
           <button
