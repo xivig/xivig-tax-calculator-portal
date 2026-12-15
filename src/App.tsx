@@ -65,7 +65,6 @@ function parseInitialState() {
 
   const rawSalary = Number(params.get('salary'));
   const ctc = Number.isFinite(rawSalary) && rawSalary >= 0 && params.has('salary') ? Math.round(rawSalary) : 10_00_000;
-  const defaults = getDefaultSalaryComponents(ctc);
 
   const readOptInt = (key: string, fallback: number) => {
     if (!params.has(key)) return fallback;
@@ -82,10 +81,10 @@ function parseInitialState() {
     regimeMode,
     ctc,
     monthlyEmployerNps: readOptInt('empNps', 0),
-    employeePf: readOptInt('empPf', defaults.employeePf),
-    employerPf: readOptInt('erPf', defaults.employerPf),
-    gratuity: readOptInt('gratuity', defaults.gratuity),
-    professionalTax: readOptInt('profTax', defaults.professionalTax),
+    employeePf: readOptInt('empPf', 0),
+    employerPf: readOptInt('erPf', 0),
+    gratuity: readOptInt('gratuity', 0),
+    professionalTax: readOptInt('profTax', 0),
   };
 }
 
@@ -277,25 +276,20 @@ export function App() {
 
   function handleCtcChange(nextCtc: number) {
     const safeCtc = Math.max(0, Math.round(nextCtc));
-    const nextDefaults = getDefaultSalaryComponents(safeCtc);
     setCtc(safeCtc);
-    setEmployeePf(nextDefaults.employeePf);
-    setEmployerPf(nextDefaults.employerPf);
-    setGratuity(nextDefaults.gratuity);
     if (safeCtc === 0) {
+      setEmployeePf(0);
+      setEmployerPf(0);
+      setGratuity(0);
       setProfessionalTax(0);
-    } else if (ctc === 0 && professionalTax === 0) {
-      setProfessionalTax(2400);
     }
   }
 
   function handleResetComponents() {
-    const defaults = getDefaultSalaryComponents(ctc);
-    setEmployeePf(defaults.employeePf);
-    setEmployerPf(defaults.employerPf);
-    setGratuity(defaults.gratuity);
-    setProfessionalTax(defaults.professionalTax);
-    setMonthlyEmployerNps(0);
+    setEmployeePf(0);
+    setEmployerPf(0);
+    setGratuity(0);
+    setProfessionalTax(0);
   }
 
   function handleLoadExample(payload: WorkedExamplePayload) {
@@ -1041,6 +1035,7 @@ export function App() {
                       <button
                         type="button"
                         onClick={handleResetComponents}
+                        title="Reset PF, gratuity & professional tax to ₹0"
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -1056,7 +1051,7 @@ export function App() {
                         }}
                       >
                         <RotateCcw size={11} />
-                        Reset
+                        Reset to ₹0
                       </button>
                       <button
                         type="button"
@@ -1122,7 +1117,7 @@ export function App() {
                         max={Math.max(100, maxPf24)}
                         step={100}
                         onChange={setEmployeePf}
-                        helperRight={`Default 12%: ${formatINR(Math.round(result.basicSalary * 0.12))}`}
+                        helperRight={`Standard 12%: ${formatINR(Math.round(result.basicSalary * 0.12))}`}
                       />
 
                       <SliderField
@@ -1134,7 +1129,7 @@ export function App() {
                         step={100}
                         onChange={setEmployerPf}
                         infoText="Employer PF reduces taxable salary (excluded from Gross Salary) and is part of retirement corpus."
-                        helperRight={`Default 12%: ${formatINR(Math.round(result.basicSalary * 0.12))}`}
+                        helperRight={`Standard 12%: ${formatINR(Math.round(result.basicSalary * 0.12))}`}
                       />
 
                       <SliderField
@@ -1145,7 +1140,7 @@ export function App() {
                         max={Math.max(100, maxGratuity)}
                         step={100}
                         onChange={setGratuity}
-                        helperRight={`Default 4.81%: ${formatINR(Math.round(result.basicSalary * 0.0481))}`}
+                        helperRight={`Standard 4.81%: ${formatINR(Math.round(result.basicSalary * 0.0481))}`}
                       />
 
                       <SliderField

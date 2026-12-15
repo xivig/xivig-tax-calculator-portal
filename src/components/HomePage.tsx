@@ -19,7 +19,6 @@ import { formatINR, formatINRCompact, formatPercent } from '../lib/formatters';
 import {
   compareTaxRegimes,
   FY_CONFIGS,
-  getDefaultSalaryComponents,
   type FinancialYear,
   type RegimeMode,
 } from '../lib/taxEngine';
@@ -240,15 +239,14 @@ export function HomePage({ lang, selectedFy, onSelectFy, onOpenCalculator }: Hom
   const [previewCtc, setPreviewCtc] = useState<number>(12_75_000);
 
   const previewComparison = useMemo(() => {
-    const defaults = getDefaultSalaryComponents(previewCtc);
     return compareTaxRegimes({
       fy: selectedFy,
       ctc: previewCtc,
       monthlyEmployerNps: 0,
-      employeePf: defaults.employeePf,
-      employerPf: defaults.employerPf,
-      gratuity: defaults.gratuity,
-      professionalTax: defaults.professionalTax,
+      employeePf: 0,
+      employerPf: 0,
+      gratuity: 0,
+      professionalTax: 0,
       taxpayerType: 'resident',
       ageGroup: 'below60',
       employmentType: 'salaried',
@@ -258,15 +256,14 @@ export function HomePage({ lang, selectedFy, onSelectFy, onOpenCalculator }: Hom
   const scenarioCards = useMemo(
     () =>
       buildScenarioPresets(selectedFy, lang).map((preset) => {
-        const defaults = getDefaultSalaryComponents(preset.ctc);
         const cmp = compareTaxRegimes({
           fy: selectedFy,
           ctc: preset.ctc,
           monthlyEmployerNps: 0,
-          employeePf: defaults.employeePf,
-          employerPf: defaults.employerPf,
-          gratuity: defaults.gratuity,
-          professionalTax: defaults.professionalTax,
+          employeePf: 0,
+          employerPf: 0,
+          gratuity: 0,
+          professionalTax: 0,
           taxpayerType: 'resident',
           ageGroup: 'below60',
           employmentType: 'salaried',
