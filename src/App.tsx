@@ -2154,34 +2154,69 @@ export function App() {
               </div>
             </div>
 
-            {/* Distribution Chart Card (nested in Left Breakdown Column to eliminate vertical gap) */}
-            <div className="card calc-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {t.distributionTitle}
-                </h2>
-                <span className="tabular-nums" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
-                  {formatINRCompact(result.totalGrossIncomeAllSources)}/yr
-                </span>
-              </div>
-              {result.totalGrossIncomeAllSources > 0 && (
-                <div className="alloc-bar-track" aria-hidden="true">
-                  <div style={{ width: `${result.inHandPercent}%`, background: '#10b981', transition: 'width 0.25s ease' }} />
-                  <div style={{ width: `${result.retirementPercent}%`, background: '#3b82f6', transition: 'width 0.25s ease' }} />
-                  <div style={{ width: `${result.taxPercent}%`, background: '#ef4444', transition: 'width 0.25s ease' }} />
+            {/* Distribution Chart Card (flex-1 so Left & Right Breakdown Columns align flush at bottom) */}
+            <div className="card calc-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                  <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    {t.distributionTitle}
+                  </h2>
+                  <span className="tabular-nums" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                    {formatINRCompact(result.totalGrossIncomeAllSources)}/yr
+                  </span>
                 </div>
-              )}
-              <DonutChart
-                compact
-                centerTitle={result.totalGrossIncomeAllSources > result.ctc ? 'Total Income' : 'Annual CTC'}
-                ctc={result.totalGrossIncomeAllSources}
-                inHandYearly={result.inHandYearly}
-                retirementAndPt={result.totalRetirementAndPt}
-                totalTax={result.totalTax}
-                inHandPercent={result.inHandPercent}
-                retirementPercent={result.retirementPercent}
-                taxPercent={result.taxPercent}
-              />
+                {result.totalGrossIncomeAllSources > 0 && (
+                  <div className="alloc-bar-track" aria-hidden="true">
+                    <div style={{ width: `${result.inHandPercent}%`, background: '#10b981', transition: 'width 0.25s ease' }} />
+                    <div style={{ width: `${result.retirementPercent}%`, background: '#3b82f6', transition: 'width 0.25s ease' }} />
+                    <div style={{ width: `${result.taxPercent}%`, background: '#ef4444', transition: 'width 0.25s ease' }} />
+                  </div>
+                )}
+                <DonutChart
+                  compact
+                  centerTitle={result.totalGrossIncomeAllSources > result.ctc ? 'Total Income' : 'Annual CTC'}
+                  ctc={result.totalGrossIncomeAllSources}
+                  inHandYearly={result.inHandYearly}
+                  retirementAndPt={result.totalRetirementAndPt}
+                  totalTax={result.totalTax}
+                  inHandPercent={result.inHandPercent}
+                  retirementPercent={result.retirementPercent}
+                  taxPercent={result.taxPercent}
+                />
+              </div>
+
+              <div
+                className="tabular-nums"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                  gap: '8px',
+                  paddingTop: '12px',
+                  borderTop: '1px solid var(--border-subtle)',
+                  textAlign: 'center',
+                }}
+              >
+                <div style={{ background: 'var(--emerald-soft)', borderRadius: '10px', padding: '7px 6px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--emerald-text)' }}>Take-Home</div>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--emerald-text)' }}>
+                    {formatPercent(result.inHandPercent, 1)}
+                  </div>
+                </div>
+                <div style={{ background: 'var(--brand-soft)', borderRadius: '10px', padding: '7px 6px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--brand-text)' }}>Retirals</div>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--brand-text)' }}>
+                    {formatPercent(result.retirementPercent, 1)}
+                  </div>
+                </div>
+                <div style={{ background: result.totalTax === 0 ? 'var(--emerald-soft)' : 'var(--red-soft)', borderRadius: '10px', padding: '7px 6px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 600, color: result.totalTax === 0 ? 'var(--emerald-text)' : 'var(--red-text)' }}>
+                    Tax Rate
+                  </div>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: result.totalTax === 0 ? 'var(--emerald-text)' : 'var(--red-text)' }}>
+                    {formatPercent(result.taxPercent, 1)}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2215,7 +2250,7 @@ export function App() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
                 {result.slabBreakdown.map((row, idx) => {
                   const active = row.taxableAmount > 0;
                   const isTopActive = active && idx === highestActiveSlabIndex;
@@ -2244,8 +2279,8 @@ export function App() {
                       style={{
                         display: 'flex',
                         flexDirection: 'column',
-                        padding: '10px 12px',
-                        borderRadius: '12px',
+                        padding: '8px 11px',
+                        borderRadius: '11px',
                         background: isTopActive ? 'var(--brand-soft)' : active ? 'var(--bg-subtle)' : 'var(--bg-card)',
                         border: `1px solid ${isTopActive ? 'var(--brand-border)' : active ? 'var(--border)' : 'var(--border-subtle)'}`,
                         opacity: active ? 1 : 0.62,
