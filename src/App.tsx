@@ -1881,22 +1881,22 @@ export function App() {
           </div>
         </section>
 
-        {/* Detailed Breakdown Row (2 Columns) */}
+        {/* Detailed Breakdown Row (2 Balanced Columns) */}
         <section className="grid-2 grid-2-equal" style={{ marginTop: '24px' }}>
-          {/* Monthly CTC -> In-Hand Payslip */}
-          <div className="card calc-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Receipt size={18} color="var(--xv-brand)" />
+          {/* Left Column: Monthly CTC -> In-Hand Payslip + CTC Distribution */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div className="card calc-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                  <Receipt size={17} color="var(--xv-brand)" />
                   <span>Monthly CTC → In-Hand Payslip</span>
                 </h2>
-                <span className="tabular-nums" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                <span className="tabular-nums" style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--brand-text)', background: 'var(--brand-soft)', padding: '3px 9px', borderRadius: '999px' }}>
                   Monthly / Annual
                 </span>
               </div>
 
-              <div className="tabular-nums" style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px' }}>
+              <div className="tabular-nums" style={{ display: 'flex', flexDirection: 'column', gap: '9px', fontSize: '13.5px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
                   <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Monthly Gross CTC</span>
                   <div style={{ textAlign: 'right' }}>
@@ -1975,10 +1975,24 @@ export function App() {
                   </div>
                 )}
 
+                {result.totalRetirementAndPt === 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>PF, Gratuity, NPS &amp; Prof. Tax</span>
+                    <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>₹0/mo</span>
+                  </div>
+                )}
+
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                  <span style={{ color: 'var(--text-secondary)' }}>Less: Income Tax (TDS)</span>
+                  <div>
+                    <span style={{ color: 'var(--text-secondary)' }}>Less: Income Tax (TDS)</span>
+                    {result.totalTax > 0 && (
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        Includes 4% Health &amp; Education Cess
+                      </div>
+                    )}
+                  </div>
                   <div style={{ textAlign: 'right' }}>
-                    <span style={{ fontWeight: 600, color: result.totalTax === 0 ? 'var(--emerald-text)' : 'var(--red-text)' }}>
+                    <span style={{ fontWeight: 700, color: result.totalTax === 0 ? 'var(--emerald-text)' : 'var(--red-text)' }}>
                       {result.totalTax === 0 ? '₹0/mo' : `−${formatINR(result.monthlyTds)}/mo`}
                     </span>
                     <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
@@ -1987,43 +2001,111 @@ export function App() {
                   </div>
                 </div>
               </div>
+
+              <div
+                className="tabular-nums"
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '13px 15px',
+                  borderRadius: '12px',
+                  background: 'var(--emerald-soft)',
+                  border: '1px solid var(--emerald-border)',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--emerald-text)' }}>
+                    Net Monthly Take-Home
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                    {formatINR(result.inHandYearly)}/yr ({formatPercent(result.inHandPercent, 1)} of income)
+                  </div>
+                </div>
+                <div style={{ fontSize: '21px', fontWeight: 800, color: 'var(--emerald-text)' }}>
+                  {formatINR(result.inHandMonthly)}
+                  <span style={{ fontSize: '12.5px', fontWeight: 600 }}>/mo</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '9px 11px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Tax-Free Shield</div>
+                  <div className="tabular-nums" style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>
+                    {formatINR(result.standardDeduction + result.allowableEmployerNps + result.chapter6ADeductions)}/yr
+                  </div>
+                </div>
+                <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '9px 11px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Daily Take-Home</div>
+                  <div className="tabular-nums" style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--emerald-text)', marginTop: '2px' }}>
+                    {formatINR(Math.round(result.inHandYearly / 365))}/day
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div
-              className="tabular-nums"
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '12px',
-                padding: '14px 16px',
-                borderRadius: '12px',
-                background: 'var(--emerald-soft)',
-                border: '1px solid var(--emerald-border)',
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--emerald-text)' }}>
-                  Net Monthly Take-Home
-                </div>
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                  {formatINR(result.inHandYearly)}/yr ({formatPercent(result.inHandPercent, 1)} of income)
-                </div>
+            {/* Distribution Chart Card (nested in Left Breakdown Column to eliminate vertical gap) */}
+            <div className="card calc-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {t.distributionTitle}
+                </h2>
+                <span className="tabular-nums" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                  {formatINRCompact(result.totalGrossIncomeAllSources)}/yr
+                </span>
               </div>
-              <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--emerald-text)' }}>
-                {formatINR(result.inHandMonthly)}
-                <span style={{ fontSize: '13px', fontWeight: 600 }}>/mo</span>
-              </div>
+              {result.totalGrossIncomeAllSources > 0 && (
+                <div className="alloc-bar-track" aria-hidden="true">
+                  <div style={{ width: `${result.inHandPercent}%`, background: '#10b981', transition: 'width 0.25s ease' }} />
+                  <div style={{ width: `${result.retirementPercent}%`, background: '#3b82f6', transition: 'width 0.25s ease' }} />
+                  <div style={{ width: `${result.taxPercent}%`, background: '#ef4444', transition: 'width 0.25s ease' }} />
+                </div>
+              )}
+              <DonutChart
+                compact
+                ctc={result.totalGrossIncomeAllSources}
+                inHandYearly={result.inHandYearly}
+                retirementAndPt={result.totalRetirementAndPt}
+                totalTax={result.totalTax}
+                inHandPercent={result.inHandPercent}
+                retirementPercent={result.retirementPercent}
+                taxPercent={result.taxPercent}
+              />
             </div>
           </div>
 
-          {/* Slab Breakdown */}
-          <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
+          {/* Right Column: Precision Slab-wise Tax Breakdown Ladder */}
+          <div className="card calc-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
             <div>
-              <h2 style={{ margin: '0 0 16px', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {t.slabBreakdownTitle} ({result.regime === 'new' ? 'New' : 'Old'})
-              </h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    {t.slabBreakdownTitle} ({result.regime === 'new' ? 'New' : 'Old'})
+                  </h2>
+                  <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Taxable Income: <strong style={{ color: 'var(--text-primary)' }}>{formatINR(result.normalTaxableIncome)}</strong>
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <span
+                    className="tabular-nums"
+                    style={{
+                      display: 'inline-block',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      background: marginalSlabRate === 0 ? 'var(--emerald-soft)' : 'var(--brand-soft)',
+                      color: marginalSlabRate === 0 ? 'var(--emerald-text)' : 'var(--brand-text)',
+                    }}
+                  >
+                    {Math.round(marginalSlabRate * 100)}% Bracket • {formatINR(result.slabTax)}
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
                 {result.slabBreakdown.map((row, idx) => {
                   const active = row.taxableAmount > 0;
                   const isTopActive = active && idx === highestActiveSlabIndex;
@@ -2033,6 +2115,19 @@ export function App() {
                     : slabDef && Number.isFinite(slabDef.max)
                       ? Math.min(100, Math.round((row.taxableAmount / Math.max(1, slabDef.max - slabDef.min)) * 100))
                       : 100;
+                  const ratePct = Math.round(row.rate * 100);
+                  const badgeBg =
+                    ratePct === 0
+                      ? 'var(--emerald-soft)'
+                      : ratePct >= 25
+                        ? 'var(--amber-soft)'
+                        : 'var(--brand-soft)';
+                  const badgeColor =
+                    ratePct === 0
+                      ? 'var(--emerald-text)'
+                      : ratePct >= 25
+                        ? 'var(--amber-text)'
+                        : 'var(--brand-text)';
                   return (
                     <div
                       key={row.label}
@@ -2040,34 +2135,42 @@ export function App() {
                         display: 'flex',
                         flexDirection: 'column',
                         padding: '10px 12px',
-                        borderRadius: '10px',
-                        background: active ? 'var(--bg-subtle)' : 'var(--bg-card)',
-                        border: `1px solid ${isTopActive ? 'var(--brand-border)' : active ? 'var(--border-strong)' : 'var(--border-subtle)'}`,
-                        opacity: active ? 1 : 0.65,
+                        borderRadius: '12px',
+                        background: isTopActive ? 'var(--brand-soft)' : active ? 'var(--bg-subtle)' : 'var(--bg-card)',
+                        border: `1px solid ${isTopActive ? 'var(--brand-border)' : active ? 'var(--border)' : 'var(--border-subtle)'}`,
+                        opacity: active ? 1 : 0.62,
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                        <div>
-                          <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                            <span>{row.label}</span>
-                            {isTopActive && (
-                              <span
-                                style={{
-                                  fontSize: '10.5px',
-                                  fontWeight: 700,
-                                  padding: '1px 7px',
-                                  borderRadius: '999px',
-                                  background: 'var(--brand-soft)',
-                                  color: 'var(--brand-text)',
-                                }}
-                              >
-                                Current Slab
-                              </span>
-                            )}
-                          </div>
-                          <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                            {row.rate === 0 ? '0% Nil' : `${Math.round(row.rate * 100)}%`} on{' '}
-                            {formatINR(row.taxableAmount)}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                          <span
+                            className="slab-rate-pill tabular-nums"
+                            style={{ background: badgeBg, color: badgeColor }}
+                          >
+                            {ratePct}%
+                          </span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span>{row.label}</span>
+                              {isTopActive && (
+                                <span
+                                  style={{
+                                    fontSize: '10.5px',
+                                    fontWeight: 700,
+                                    padding: '1px 7px',
+                                    borderRadius: '999px',
+                                    background: 'var(--xv-brand)',
+                                    color: '#ffffff',
+                                  }}
+                                >
+                                  Current Slab
+                                </span>
+                              )}
+                            </div>
+                            <div className="tabular-nums" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                              {row.rate === 0 ? '0% Nil' : `${ratePct}%`} on {formatINR(row.taxableAmount)}
+                              {active && slabDef && Number.isFinite(slabDef.max) ? ` (${fillPct}% of slab)` : ''}
+                            </div>
                           </div>
                         </div>
                         <div className="tabular-nums" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', flexShrink: 0 }}>
@@ -2079,7 +2182,7 @@ export function App() {
                           className="slab-bar-fill"
                           style={{
                             width: `${fillPct}%`,
-                            background: row.rate === 0 ? '#10b981' : 'var(--xv-brand)',
+                            background: row.rate === 0 ? '#10b981' : ratePct >= 25 ? '#f59e0b' : 'var(--xv-brand)',
                           }}
                         />
                       </div>
@@ -2089,57 +2192,58 @@ export function App() {
               </div>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '10px',
-                background: 'var(--brand-soft)',
-                border: '1px solid var(--brand-border)',
-                borderRadius: '12px',
-                padding: '12px',
-                fontSize: '13px',
-                color: 'var(--brand-text-strong)',
-              }}
-            >
-              <Info size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <span>
-                {taxpayerType === 'nri'
-                  ? 'NRI taxpayer selected: Section 87A rebate is not applicable to Non-Resident Indians.'
-                  : result.regime === 'new'
-                    ? `Under Section 87A for ${result.fyConfig.shortLabel}, resident individuals with normal taxable income up to ${formatINR(result.fyConfig.rebateLimit)} receive a rebate up to ${formatINR(result.fyConfig.maxRebate)}.`
-                    : 'Under the Old Regime, resident individuals with taxable income up to ₹5,00,000 receive a Section 87A rebate up to ₹12,500.'}
-              </span>
-            </div>
-          </div>
-        </section>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div
+                className="tabular-nums"
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border)',
+                  fontSize: '12.5px',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <span>
+                  Slab Tax <strong style={{ color: 'var(--text-primary)' }}>{formatINR(result.slabTax)}</strong>
+                  {result.rebate87A > 0 ? ` − Rebate ${formatINR(result.rebate87A)}` : ''}
+                  {result.surcharge > 0 ? ` + Surcharge ${formatINR(result.surcharge)}` : ''}
+                  {` + Cess ${formatINR(result.cess)}`}
+                </span>
+                <strong style={{ color: result.totalTax === 0 ? 'var(--emerald-text)' : 'var(--text-primary)', fontSize: '13.5px' }}>
+                  = {formatINR(result.totalTax)}
+                </strong>
+              </div>
 
-        {/* Distribution Chart Card */}
-        <section className="card calc-card" style={{ marginTop: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
-            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {t.distributionTitle}
-            </h2>
-            <span className="tabular-nums" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-muted)' }}>
-              Total Income: {formatINR(result.totalGrossIncomeAllSources)}/yr
-            </span>
-          </div>
-          {result.totalGrossIncomeAllSources > 0 && (
-            <div className="alloc-bar-track" aria-hidden="true">
-              <div style={{ width: `${result.inHandPercent}%`, background: '#10b981', transition: 'width 0.25s ease' }} />
-              <div style={{ width: `${result.retirementPercent}%`, background: '#3b82f6', transition: 'width 0.25s ease' }} />
-              <div style={{ width: `${result.taxPercent}%`, background: '#ef4444', transition: 'width 0.25s ease' }} />
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '10px',
+                  background: 'var(--brand-soft)',
+                  border: '1px solid var(--brand-border)',
+                  borderRadius: '12px',
+                  padding: '11px 12px',
+                  fontSize: '12.5px',
+                  color: 'var(--brand-text-strong)',
+                }}
+              >
+                <Info size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span>
+                  {taxpayerType === 'nri'
+                    ? 'NRI taxpayer selected: Section 87A rebate is not applicable to Non-Resident Indians.'
+                    : result.regime === 'new'
+                      ? `Under Section 87A for ${result.fyConfig.shortLabel}, resident individuals with normal taxable income up to ${formatINR(result.fyConfig.rebateLimit)} receive a rebate up to ${formatINR(result.fyConfig.maxRebate)}.`
+                      : 'Under the Old Regime, resident individuals with taxable income up to ₹5,00,000 receive a Section 87A rebate up to ₹12,500.'}
+                </span>
+              </div>
             </div>
-          )}
-          <DonutChart
-            ctc={result.totalGrossIncomeAllSources}
-            inHandYearly={result.inHandYearly}
-            retirementAndPt={result.totalRetirementAndPt}
-            totalTax={result.totalTax}
-            inHandPercent={result.inHandPercent}
-            retirementPercent={result.retirementPercent}
-            taxPercent={result.taxPercent}
-          />
+          </div>
         </section>
 
         {/* Worked Examples, Live Formula, Slab Table, Old vs New Guides, FAQs */}

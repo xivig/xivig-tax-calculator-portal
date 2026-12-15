@@ -4,6 +4,7 @@ import { formatINR, formatINRCompact, formatPercent } from '../lib/formatters';
 interface Segment {
   key: 'inHand' | 'retirement' | 'tax';
   label: string;
+  shortLabel: string;
   value: number;
   percent: number;
   color: string;
@@ -17,6 +18,7 @@ interface DonutChartProps {
   inHandPercent: number;
   retirementPercent: number;
   taxPercent: number;
+  compact?: boolean;
 }
 
 export function DonutChart({
@@ -27,6 +29,7 @@ export function DonutChart({
   inHandPercent,
   retirementPercent,
   taxPercent,
+  compact = false,
 }: DonutChartProps) {
   const [hovered, setHovered] = useState<Segment['key'] | null>(null);
 
@@ -34,6 +37,7 @@ export function DonutChart({
     {
       key: 'inHand',
       label: 'In-Hand Salary',
+      shortLabel: 'In-Hand',
       value: inHandYearly,
       percent: inHandPercent,
       color: '#10b981',
@@ -41,6 +45,7 @@ export function DonutChart({
     {
       key: 'retirement',
       label: 'PF, Gratuity, NPS & PT',
+      shortLabel: 'Retirals & PT',
       value: retirementAndPt,
       percent: retirementPercent,
       color: '#3b82f6',
@@ -48,14 +53,17 @@ export function DonutChart({
     {
       key: 'tax',
       label: 'Total Income Tax',
+      shortLabel: 'Income Tax',
       value: totalTax,
       percent: taxPercent,
       color: '#ef4444',
     },
   ];
 
-  const radius = 74;
-  const strokeWidth = 28;
+  const size = compact ? 168 : 220;
+  const center = size / 2;
+  const radius = compact ? 58 : 74;
+  const strokeWidth = compact ? 22 : 28;
   const circumference = 2 * Math.PI * radius;
 
   let cumulativePercent = 0;
@@ -63,24 +71,29 @@ export function DonutChart({
 
   return (
     <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-        gap: '24px',
-        alignItems: 'center',
-      }}
+      className={compact ? 'donut-grid-compact' : undefined}
+      style={
+        compact
+          ? undefined
+          : {
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gap: '24px',
+              alignItems: 'center',
+            }
+      }
     >
       <div style={{ display: 'flex', justifyContent: 'center', position: 'relative' }}>
         <svg
-          width="220"
-          height="220"
-          viewBox="0 0 220 220"
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
           role="img"
           aria-label="CTC and Take-Home Salary Distribution Chart"
         >
           <circle
-            cx="110"
-            cy="110"
+            cx={center}
+            cy={center}
             r={radius}
             fill="none"
             stroke="var(--border)"
@@ -96,15 +109,15 @@ export function DonutChart({
               return (
                 <circle
                   key={seg.key}
-                  cx="110"
-                  cy="110"
+                  cx={center}
+                  cy={center}
                   r={radius}
                   fill="none"
                   stroke={seg.color}
-                  strokeWidth={isHovered ? strokeWidth + 5 : strokeWidth}
+                  strokeWidth={isHovered ? strokeWidth + 4 : strokeWidth}
                   strokeDasharray={`${dashLength} ${circumference}`}
                   strokeDashoffset={dashOffset}
-                  transform="rotate(-90 110 110)"
+                  transform={`rotate(-90 ${center} ${center})`}
                   style={{
                     transition: 'stroke-width 0.15s ease, opacity 0.15s ease',
                     opacity: hovered && !isHovered ? 0.55 : 1,
@@ -126,24 +139,33 @@ export function DonutChart({
             justifyContent: 'center',
             pointerEvents: 'none',
             textAlign: 'center',
-            padding: '0 44px',
+            padding: compact ? '0 36px' : '0 44px',
           }}
         >
-          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-            {activeSegment ? activeSegment.label : 'Annual CTC'}
+          <span
+            style={{
+              fontSize: compact ? '9.5px' : '11px',
+              fontWeight: 700,
+              color: 'var(--text-muted)',
+              textTransform: 'uppercase',
+              lineHeight: 1.2,
+              maxWidth: compact ? '84px' : '120px',
+            }}
+          >
+            {activeSegment ? (compact ? activeSegment.shortLabel : activeSegment.label) : 'Annual CTC'}
           </span>
-          <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
+          <span className="tabular-nums" style={{ fontSize: compact ? '15.5px' : '18px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
             {activeSegment ? formatINRCompact(activeSegment.value) : formatINRCompact(ctc)}
           </span>
           {activeSegment && (
-            <span style={{ fontSize: '12px', fontWeight: 600, color: activeSegment.color }}>
+            <span className="tabular-nums" style={{ fontSize: '11.5px', fontWeight: 600, color: activeSegment.color }}>
               {formatPercent(activeSegment.percent, 1)}
             </span>
           )}
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? '8px' : '12px', minWidth: 0 }}>
         {segments.map((seg) => (
           <div
             key={seg.key}
@@ -153,7 +175,8 @@ export function DonutChart({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '12px 14px',
+              gap: '8px',
+              padding: compact ? '9px 11px' : '12px 14px',
               borderRadius: '12px',
               background: hovered === seg.key ? 'var(--bg-subtle)' : 'var(--bg-card)',
               border: `1px solid ${hovered === seg.key ? seg.color : 'var(--border)'}`,
@@ -161,28 +184,28 @@ export function DonutChart({
               cursor: 'pointer',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
               <span
                 style={{
-                  width: '12px',
-                  height: '12px',
+                  width: '10px',
+                  height: '10px',
                   borderRadius: '999px',
                   backgroundColor: seg.color,
                   flexShrink: 0,
                 }}
               />
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{seg.label}</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                  {formatPercent(seg.percent, 1)} of CTC
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: compact ? '13px' : '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{seg.label}</div>
+                <div className="tabular-nums" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                  {formatPercent(seg.percent, 1)} of income
                 </div>
               </div>
             </div>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            <div className="tabular-nums" style={{ textAlign: 'right', flexShrink: 0 }}>
+              <div style={{ fontSize: compact ? '13.5px' : '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
                 {formatINRCompact(seg.value)}
               </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{formatINR(seg.value)}/yr</div>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{formatINR(seg.value)}/yr</div>
             </div>
           </div>
         ))}
