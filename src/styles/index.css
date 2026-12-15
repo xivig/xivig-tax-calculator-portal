@@ -401,6 +401,21 @@ input[type='number'].no-spinners {
   }
 }
 
+@media (max-width: 959px) {
+  .calc-sticky-col {
+    display: contents !important;
+  }
+  .mobile-top-output {
+    order: -1;
+  }
+  .calc-input-card {
+    order: 1;
+  }
+  .calc-summary-card {
+    order: 2;
+  }
+}
+
 .elite-output-card {
   position: relative;
   overflow: hidden;

@@ -45,13 +45,16 @@ type PortalView = 'home' | 'calculator';
 
 function getQuickPresets(fy: FinancialYear) {
   return [
+    { label: '₹5L', ctc: 5_00_000 },
     { label: fy === '2024-25' ? '₹7.75L (Zero Tax)' : '₹7.75L', ctc: 7_75_000 },
     { label: '₹10L', ctc: 10_00_000 },
     { label: fy === '2024-25' ? '₹12.75L' : '₹12.75L (Zero Tax)', ctc: 12_75_000 },
     { label: '₹15L', ctc: 15_00_000 },
     { label: '₹20L', ctc: 20_00_000 },
+    { label: '₹25L', ctc: 25_00_000 },
     { label: '₹30L', ctc: 30_00_000 },
     { label: '₹50L', ctc: 50_00_000 },
+    { label: '₹1 Cr', ctc: 1_00_00_000 },
   ];
 }
 
@@ -313,6 +316,16 @@ export function App() {
       setEmployeePf(0);
       setEmployerPf(0);
       setGratuity(0);
+      setProfessionalTax(0);
+    }
+  }
+
+  function handleGrossSalaryChange(nextGross: number) {
+    const safeGross = Math.max(0, Math.round(nextGross));
+    const employerDeductions = employmentType === 'salaried' ? employerPf + gratuity : 0;
+    setCtc(safeGross + employerDeductions);
+    if (safeGross === 0 && employerDeductions === 0) {
+      setEmployeePf(0);
       setProfessionalTax(0);
     }
   }
@@ -839,7 +852,7 @@ export function App() {
         {/* Main 2-Column Calculator */}
         <section id="calculator" className="grid-2">
           {/* Left Input Card */}
-          <div className="card calc-card" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div className="card calc-card calc-input-card" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             {/* Regime Selection Strip */}
             <div>
               <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '8px' }}>
@@ -952,19 +965,49 @@ export function App() {
                   helperRight={formatINRCompact(ctc)}
                 />
 
-                {/* Quick CTC Presets */}
+                {/* Predefined Annual CTC Buttons & Quick Step Adjusters */}
                 <div>
                   <div
-                    className="quick-presets-label"
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      color: 'var(--text-muted)',
-                      textTransform: 'uppercase',
-                      marginBottom: '8px',
-                    }}
+                    className="spotlight-header-row"
+                    style={{ marginBottom: '8px' }}
                   >
-                    {t.quickPresets}
+                    <div
+                      className="quick-presets-label"
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: 'var(--text-muted)',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      {t.quickPresets}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                      {[
+                        { label: '−₹1L', delta: -1_00_000 },
+                        { label: '+₹50K', delta: 50_000 },
+                        { label: '+₹1L', delta: 1_00_000 },
+                        { label: '+₹5L', delta: 5_00_000 },
+                      ].map((step) => (
+                        <button
+                          key={step.label}
+                          type="button"
+                          onClick={() => handleCtcChange(Math.max(0, ctc + step.delta))}
+                          style={{
+                            border: '1px solid var(--brand-border)',
+                            background: 'var(--brand-soft)',
+                            color: 'var(--brand-text)',
+                            borderRadius: '999px',
+                            padding: '3px 9px',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {step.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="quick-presets-list">
                     {getQuickPresets(fy).map((preset) => {
@@ -979,7 +1022,7 @@ export function App() {
                             background: selected ? 'var(--xv-brand)' : 'var(--bg-subtle)',
                             color: selected ? '#ffffff' : 'var(--text-secondary)',
                             borderRadius: '999px',
-                            padding: '6px 12px',
+                            padding: '6px 11px',
                             fontSize: '12px',
                             fontWeight: 600,
                             cursor: 'pointer',
@@ -991,6 +1034,26 @@ export function App() {
                     })}
                   </div>
                 </div>
+
+                {/* Gross Salary Input + Range (Salaried) */}
+                {employmentType === 'salaried' && (
+                  <SliderField
+                    id="gross-salary"
+                    label="Gross Salary (₹)"
+                    value={result.grossSalary}
+                    min={0}
+                    max={3_00_00_000}
+                    step={10_000}
+                    compactBounds
+                    onChange={handleGrossSalaryChange}
+                    infoText="Gross Salary equals Annual CTC minus Employer PF & Gratuity. Updating Gross Salary automatically adjusts your Annual CTC while keeping employer retirals intact."
+                    helperRight={
+                      result.employerComponentsRemoved > 0
+                        ? `CTC − ${formatINRCompact(result.employerComponentsRemoved)} ER retirals`
+                        : `${formatINRCompact(result.grossSalary)} (matches CTC)`
+                    }
+                  />
+                )}
 
                 {/* Auto-Applied Standard Deduction */}
                 <div
@@ -1533,6 +1596,7 @@ export function App() {
 
           {/* Right Output Column */}
           <div className="calc-sticky-col" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="mobile-top-output" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {/* Side-by-Side Comparison Card when Compare Both is active */}
             {regimeMode === 'compare' && (
               <div className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -1840,9 +1904,10 @@ export function App() {
                 </div>
               </div>
             </div>
+            </div>
 
-            {/* Tax Calculation Summary Card (directly below Spotlight KPIs) */}
-            <div className="card calc-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {/* Tax Calculation Summary Card (directly below Spotlight KPIs on desktop, below inputs on mobile) */}
+            <div className="card calc-card calc-summary-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                 <h2 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {result.regime === 'new' ? t.calcSummaryTitle : 'Old Regime Tax Calculation Summary'}
