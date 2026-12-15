@@ -273,4 +273,37 @@ describe('Old vs New Tax Regime Comparison, NRI, Age Groups & Additional Income'
     expect(res.cryptoTax).toBe(30_000);
     expect(res.totalTax).toBe(31_200);
   });
+
+  it('computes surcharge marginal relief accurately when crossing ₹50L with Crypto / VDA income', () => {
+    const atThreshold = calculateNewRegimeTax({
+      fy: '2026-27',
+      ctc: 45_75_000,
+      monthlyEmployerNps: 0,
+      employeePf: 0,
+      employerPf: 0,
+      gratuity: 0,
+      professionalTax: 0,
+      additionalIncome: {
+        cryptoIncome: 5_00_000,
+      },
+    });
+    const justAbove = calculateNewRegimeTax({
+      fy: '2026-27',
+      ctc: 45_75_000,
+      monthlyEmployerNps: 0,
+      employeePf: 0,
+      employerPf: 0,
+      gratuity: 0,
+      professionalTax: 0,
+      additionalIncome: {
+        cryptoIncome: 5_50_000,
+      },
+    });
+
+    expect(atThreshold.taxableIncome).toBe(50_00_000);
+    expect(atThreshold.surcharge).toBe(0);
+    expect(justAbove.taxableIncome).toBe(50_50_000);
+    expect(justAbove.surchargeMarginalRelief).toBeGreaterThan(0);
+    expect(justAbove.taxBeforeCess).toBeLessThanOrEqual(atThreshold.taxBeforeCess + 50_000);
+  });
 });

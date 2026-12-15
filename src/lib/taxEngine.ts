@@ -245,10 +245,10 @@ function computeRawSlabTax(taxableIncome: number, slabs: TaxSlabDefinition[]): n
 
 function computeSurchargeWithMarginalRelief(
   totalTaxableIncome: number,
+  normalTaxableIncome: number,
   taxAfterRebate: number,
   slabs: TaxSlabDefinition[],
   tiers: readonly { threshold: number; rate: number }[],
-  cryptoTax: number,
 ): { surchargeRate: number; surcharge: number; surchargeMarginalRelief: number } {
   const activeTier = tiers.find((t) => totalTaxableIncome > t.threshold);
   if (!activeTier || taxAfterRebate <= 0) {
@@ -256,8 +256,10 @@ function computeSurchargeWithMarginalRelief(
   }
 
   const rawSurcharge = taxAfterRebate * activeTier.rate;
-  const normalIncomeAtThreshold = Math.max(0, activeTier.threshold);
-  const taxAtThreshold = computeRawSlabTax(normalIncomeAtThreshold, slabs) + Math.min(cryptoTax, 0);
+  const normalIncomeAtThreshold = Math.min(normalTaxableIncome, activeTier.threshold);
+  const cryptoIncomeAtThreshold = Math.max(0, activeTier.threshold - normalIncomeAtThreshold);
+  const taxAtThreshold =
+    computeRawSlabTax(normalIncomeAtThreshold, slabs) + cryptoIncomeAtThreshold * 0.3;
   const prevTier = tiers.find((t) => activeTier.threshold > t.threshold);
   const prevSurcharge = prevTier ? taxAtThreshold * prevTier.rate : 0;
   const maxTaxWithSurcharge = taxAtThreshold + prevSurcharge + (totalTaxableIncome - activeTier.threshold);
@@ -391,10 +393,10 @@ function computeSingleRegime(input: TaxInput, regime: 'new' | 'old'): TaxCalcula
   const tiers = regime === 'new' ? NEW_SURCHARGE_TIERS : OLD_SURCHARGE_TIERS;
   const { surchargeRate, surcharge, surchargeMarginalRelief } = computeSurchargeWithMarginalRelief(
     taxableIncome,
+    normalTaxableIncome,
     taxAfterRebate,
     slabs,
     tiers,
-    cryptoTax,
   );
 
   const taxBeforeCess = taxAfterRebate + surcharge;

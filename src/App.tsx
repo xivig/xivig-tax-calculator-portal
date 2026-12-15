@@ -43,15 +43,17 @@ import { UI_COPY, type Language } from './lib/translations';
 type InputTab = 'salary' | 'income' | 'deductions';
 type PortalView = 'home' | 'calculator';
 
-const QUICK_PRESETS = [
-  { label: '₹7.75L (Zero Tax)', ctc: 7_75_000 },
-  { label: '₹10L', ctc: 10_00_000 },
-  { label: '₹12.75L (Zero Tax)', ctc: 12_75_000 },
-  { label: '₹15L', ctc: 15_00_000 },
-  { label: '₹20L', ctc: 20_00_000 },
-  { label: '₹30L', ctc: 30_00_000 },
-  { label: '₹50L', ctc: 50_00_000 },
-];
+function getQuickPresets(fy: FinancialYear) {
+  return [
+    { label: fy === '2024-25' ? '₹7.75L (Zero Tax)' : '₹7.75L', ctc: 7_75_000 },
+    { label: '₹10L', ctc: 10_00_000 },
+    { label: fy === '2024-25' ? '₹12.75L' : '₹12.75L (Zero Tax)', ctc: 12_75_000 },
+    { label: '₹15L', ctc: 15_00_000 },
+    { label: '₹20L', ctc: 20_00_000 },
+    { label: '₹30L', ctc: 30_00_000 },
+    { label: '₹50L', ctc: 50_00_000 },
+  ];
+}
 
 function parseInitialState() {
   const params = new URLSearchParams(window.location.search);
@@ -62,6 +64,19 @@ function parseInitialState() {
   const regimeParam = params.get('regime');
   const regimeMode: RegimeMode =
     regimeParam === 'compare' || regimeParam === 'old' || regimeParam === 'new' ? regimeParam : 'new';
+
+  const taxpayerParam = params.get('taxpayer');
+  const taxpayerType: TaxpayerType = taxpayerParam === 'nri' ? 'nri' : 'resident';
+
+  const ageParam = params.get('age');
+  const ageGroup: AgeGroup =
+    ageParam === 'senior' || ageParam === 'superSenior' ? ageParam : 'below60';
+
+  const empParam = params.get('emp');
+  const employmentType: EmploymentType =
+    empParam === 'selfEmployed' || empParam === 'business' || empParam === 'freelancer'
+      ? empParam
+      : 'salaried';
 
   const rawSalary = Number(params.get('salary'));
   const ctc = Number.isFinite(rawSalary) && rawSalary >= 0 && params.has('salary') ? Math.round(rawSalary) : 10_00_000;
@@ -79,12 +94,29 @@ function parseInitialState() {
     view,
     fy,
     regimeMode,
+    taxpayerType,
+    ageGroup,
+    employmentType,
     ctc,
     monthlyEmployerNps: readOptInt('empNps', 0),
     employeePf: readOptInt('empPf', 0),
     employerPf: readOptInt('erPf', 0),
     gratuity: readOptInt('gratuity', 0),
     professionalTax: readOptInt('profTax', 0),
+    rentalIncome: readOptInt('rental', 0),
+    letOutLoanInterest: readOptInt('letOutInt', 0),
+    interestIncome: readOptInt('interest', 0),
+    businessIncome: readOptInt('business', 0),
+    cryptoIncome: readOptInt('crypto', 0),
+    sec80C: readOptInt('d80c', 0),
+    sec80D: readOptInt('d80d', 0),
+    sec80CCD1B: readOptInt('d80ccd1b', 0),
+    homeLoanInterestSelf: readOptInt('d24b', 0),
+    hraExemption: readOptInt('dhra', 0),
+    ltaExemption: readOptInt('dlta', 0),
+    sec80E: readOptInt('d80e', 0),
+    sec80G: readOptInt('d80g', 0),
+    sec80TTA: readOptInt('d80tta', 0),
   };
 }
 
@@ -178,9 +210,9 @@ export function App() {
   const [activeTab, setActiveTab] = useState<InputTab>('salary');
 
   // Basic Profile
-  const [taxpayerType, setTaxpayerType] = useState<TaxpayerType>('resident');
-  const [ageGroup, setAgeGroup] = useState<AgeGroup>('below60');
-  const [employmentType, setEmploymentType] = useState<EmploymentType>('salaried');
+  const [taxpayerType, setTaxpayerType] = useState<TaxpayerType>(initial.taxpayerType);
+  const [ageGroup, setAgeGroup] = useState<AgeGroup>(initial.ageGroup);
+  const [employmentType, setEmploymentType] = useState<EmploymentType>(initial.employmentType);
 
   // Salary & CTC
   const [ctc, setCtc] = useState<number>(initial.ctc);
@@ -191,22 +223,22 @@ export function App() {
   const [professionalTax, setProfessionalTax] = useState<number>(initial.professionalTax);
 
   // Additional Income Sources
-  const [rentalIncome, setRentalIncome] = useState<number>(0);
-  const [letOutLoanInterest, setLetOutLoanInterest] = useState<number>(0);
-  const [interestIncome, setInterestIncome] = useState<number>(0);
-  const [businessIncome, setBusinessIncome] = useState<number>(0);
-  const [cryptoIncome, setCryptoIncome] = useState<number>(0);
+  const [rentalIncome, setRentalIncome] = useState<number>(initial.rentalIncome);
+  const [letOutLoanInterest, setLetOutLoanInterest] = useState<number>(initial.letOutLoanInterest);
+  const [interestIncome, setInterestIncome] = useState<number>(initial.interestIncome);
+  const [businessIncome, setBusinessIncome] = useState<number>(initial.businessIncome);
+  const [cryptoIncome, setCryptoIncome] = useState<number>(initial.cryptoIncome);
 
   // Old Regime Deductions
-  const [sec80C, setSec80C] = useState<number>(0);
-  const [sec80D, setSec80D] = useState<number>(0);
-  const [sec80CCD1B, setSec80CCD1B] = useState<number>(0);
-  const [homeLoanInterestSelf, setHomeLoanInterestSelf] = useState<number>(0);
-  const [hraExemption, setHraExemption] = useState<number>(0);
-  const [ltaExemption, setLtaExemption] = useState<number>(0);
-  const [sec80E, setSec80E] = useState<number>(0);
-  const [sec80G, setSec80G] = useState<number>(0);
-  const [sec80TTA, setSec80TTA] = useState<number>(0);
+  const [sec80C, setSec80C] = useState<number>(initial.sec80C);
+  const [sec80D, setSec80D] = useState<number>(initial.sec80D);
+  const [sec80CCD1B, setSec80CCD1B] = useState<number>(initial.sec80CCD1B);
+  const [homeLoanInterestSelf, setHomeLoanInterestSelf] = useState<number>(initial.homeLoanInterestSelf);
+  const [hraExemption, setHraExemption] = useState<number>(initial.hraExemption);
+  const [ltaExemption, setLtaExemption] = useState<number>(initial.ltaExemption);
+  const [sec80E, setSec80E] = useState<number>(initial.sec80E);
+  const [sec80G, setSec80G] = useState<number>(initial.sec80G);
+  const [sec80TTA, setSec80TTA] = useState<number>(initial.sec80TTA);
 
   const [lang, setLang] = useState<Language>('en');
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
@@ -293,6 +325,10 @@ export function App() {
   }
 
   function handleLoadExample(payload: WorkedExamplePayload) {
+    setFy('2026-27');
+    setTaxpayerType('resident');
+    setAgeGroup('below60');
+    setEmploymentType('salaried');
     setCtc(payload.ctc);
     setMonthlyEmployerNps(0);
     if (payload.regimeMode) {
@@ -397,19 +433,68 @@ export function App() {
 
   const shareUrl = useMemo(() => {
     const url = new URL(window.location.href);
-    url.searchParams.delete('view');
+    url.search = '';
     url.searchParams.set('fy', fy);
     url.searchParams.set('regime', regimeMode);
     url.searchParams.set('salary', String(ctc));
-    url.searchParams.set('empNps', String(monthlyEmployerNps));
-    url.searchParams.set('empPf', String(employeePf));
-    url.searchParams.set('erPf', String(employerPf));
-    url.searchParams.set('gratuity', String(gratuity));
-    url.searchParams.set('profTax', String(professionalTax));
+    if (taxpayerType !== 'resident') url.searchParams.set('taxpayer', taxpayerType);
+    if (ageGroup !== 'below60') url.searchParams.set('age', ageGroup);
+    if (employmentType !== 'salaried') url.searchParams.set('emp', employmentType);
+    if (monthlyEmployerNps > 0) url.searchParams.set('empNps', String(monthlyEmployerNps));
+    if (employeePf > 0) url.searchParams.set('empPf', String(employeePf));
+    if (employerPf > 0) url.searchParams.set('erPf', String(employerPf));
+    if (gratuity > 0) url.searchParams.set('gratuity', String(gratuity));
+    if (professionalTax > 0) url.searchParams.set('profTax', String(professionalTax));
+    const optionalNumbers: Array<[string, number]> = [
+      ['rental', rentalIncome],
+      ['letOutInt', letOutLoanInterest],
+      ['interest', interestIncome],
+      ['business', businessIncome],
+      ['crypto', cryptoIncome],
+      ['d80c', sec80C],
+      ['d80d', sec80D],
+      ['d80ccd1b', sec80CCD1B],
+      ['d24b', homeLoanInterestSelf],
+      ['dhra', hraExemption],
+      ['dlta', ltaExemption],
+      ['d80e', sec80E],
+      ['d80g', sec80G],
+      ['d80tta', sec80TTA],
+    ];
+    for (const [k, v] of optionalNumbers) {
+      if (v > 0) url.searchParams.set(k, String(v));
+    }
     return url.toString();
-  }, [fy, regimeMode, ctc, monthlyEmployerNps, employeePf, employerPf, gratuity, professionalTax]);
+  }, [
+    fy,
+    regimeMode,
+    ctc,
+    taxpayerType,
+    ageGroup,
+    employmentType,
+    monthlyEmployerNps,
+    employeePf,
+    employerPf,
+    gratuity,
+    professionalTax,
+    rentalIncome,
+    letOutLoanInterest,
+    interestIncome,
+    businessIncome,
+    cryptoIncome,
+    sec80C,
+    sec80D,
+    sec80CCD1B,
+    homeLoanInterestSelf,
+    hraExemption,
+    ltaExemption,
+    sec80E,
+    sec80G,
+    sec80TTA,
+  ]);
 
-  const maxMonthlyNps = Math.floor((result.basicSalary * 0.14) / 12);
+  const npsCapPct = result.regime === 'old' ? 0.1 : 0.14;
+  const maxMonthlyNps = Math.floor((result.basicSalary * npsCapPct) / 12);
   const maxPf24 = Math.round(result.basicSalary * 0.24);
   const maxGratuity = Math.round(result.basicSalary * 0.0962);
 
@@ -665,7 +750,9 @@ export function App() {
                         }}
                       >
                         <CheckCircle2 size={13} color="var(--emerald-text)" />
-                        ₹75,000 Std Deduction
+                        {employmentType === 'salaried'
+                          ? `${formatINR(result.standardDeduction)} Std Deduction`
+                          : '₹0 Std Ded (Non-Salaried)'}
                       </span>
                       <span
                         className="tabular-nums"
@@ -696,7 +783,7 @@ export function App() {
                         }}
                       >
                         <Sparkles size={13} color="var(--violet-text)" />
-                        14% Employer NPS (80CCD-2)
+                        {result.regime === 'old' ? '10%' : '14%'} Employer NPS (80CCD-2)
                       </span>
                     </div>
                   </div>
@@ -761,7 +848,7 @@ export function App() {
               <div className="regime-grid">
                 {(
                   [
-                    { key: 'new', title: 'New Regime', sub: 'Zero tax ≤ ₹12.75L' },
+                    { key: 'new', title: 'New Regime', sub: `Zero tax ≤ ${formatINRCompact(FY_CONFIGS[fy].zeroTaxGrossSalary)}` },
                     { key: 'compare', title: 'Compare Both', sub: 'Recommended' },
                     { key: 'old', title: 'Old Regime', sub: '80C, 80D & HRA' },
                   ] as const
@@ -880,7 +967,7 @@ export function App() {
                     {t.quickPresets}
                   </div>
                   <div className="quick-presets-list">
-                    {QUICK_PRESETS.map((preset) => {
+                    {getQuickPresets(fy).map((preset) => {
                       const selected = ctc === preset.ctc;
                       return (
                         <button
@@ -948,6 +1035,39 @@ export function App() {
                   </span>
                 </div>
 
+                {employmentType !== 'salaried' ? (
+                  <div
+                    style={{
+                      background: 'var(--amber-soft)',
+                      border: '1px solid var(--amber-border)',
+                      borderRadius: '12px',
+                      padding: '12px 14px',
+                      fontSize: '12.5px',
+                      color: 'var(--amber-text)',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <strong>Non-Salaried Mode ({employmentType}):</strong> Employer NPS u/s 80CCD(2), EPF, Gratuity,
+                    and Professional Tax apply to salaried taxpayers only. Use{' '}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('income')}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        padding: 0,
+                        fontWeight: 700,
+                        color: 'inherit',
+                        textDecoration: 'underline',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Profile &amp; Income
+                    </button>{' '}
+                    to enter business, freelance, rental, or interest income.
+                  </div>
+                ) : (
+                  <>
                 {/* Monthly Employer NPS */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <SliderField
@@ -959,14 +1079,14 @@ export function App() {
                     step={500}
                     onChange={setMonthlyEmployerNps}
                     infoText="Employer contribution to NPS under Section 80CCD(2) is tax-free up to 14% of Basic Salary under the New Tax Regime (10% under Old Regime)."
-                    helperRight={`14% New cap: ${formatINR(Math.round(result.basicSalary * 0.14))}/yr`}
+                    helperRight={`${result.regime === 'old' ? '10% Old' : '14% New'} cap: ${formatINR(Math.round(result.basicSalary * npsCapPct))}/yr`}
                     warningText={
                       result.excessEmployerNps > 0
                         ? `Yearly Employer NPS (${formatINR(result.yearlyEmployerNps)}) exceeds the ${result.regime === 'new' ? '14%' : '10%'} Basic cap (${formatINR(result.maxAllowableEmployerNps)}). Deduction is capped at ${formatINR(result.allowableEmployerNps)}.`
                         : undefined
                     }
                   />
-                  {employmentType === 'salaried' && maxMonthlyNps > 0 && monthlyEmployerNps < maxMonthlyNps && (
+                  {result.regime === 'new' && maxMonthlyNps > 0 && monthlyEmployerNps < maxMonthlyNps && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                         {maxNpsTaxSavings > 0
@@ -1140,6 +1260,8 @@ export function App() {
                     </>
                   )}
                 </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -2051,6 +2173,7 @@ export function App() {
               )}
               <DonutChart
                 compact
+                centerTitle={result.totalGrossIncomeAllSources > result.ctc ? 'Total Income' : 'Annual CTC'}
                 ctc={result.totalGrossIncomeAllSources}
                 inHandYearly={result.inHandYearly}
                 retirementAndPt={result.totalRetirementAndPt}
@@ -2198,9 +2321,14 @@ export function App() {
               >
                 <span>
                   Slab Tax <strong style={{ color: 'var(--text-primary)' }}>{formatINR(result.slabTax)}</strong>
+                  {result.cryptoTax > 0 ? ` + VDA ${formatINR(result.cryptoTax)}` : ''}
                   {result.rebate87A > 0 ? ` − Rebate ${formatINR(result.rebate87A)}` : ''}
+                  {result.marginalRelief87A > 0 ? ` − Relief ${formatINR(result.marginalRelief87A)}` : ''}
                   {result.surcharge > 0 ? ` + Surcharge ${formatINR(result.surcharge)}` : ''}
                   {` + Cess ${formatINR(result.cess)}`}
+                  {result.roundingAdjustment !== 0
+                    ? ` ${result.roundingAdjustment > 0 ? '+' : '−'} ₹${Math.abs(result.roundingAdjustment)} (288B)`
+                    : ''}
                 </span>
                 <strong style={{ color: result.totalTax === 0 ? 'var(--emerald-text)' : 'var(--text-primary)', fontSize: '13.5px' }}>
                   = {formatINR(result.totalTax)}

@@ -19,6 +19,7 @@ interface DonutChartProps {
   retirementPercent: number;
   taxPercent: number;
   compact?: boolean;
+  centerTitle?: string;
 }
 
 export function DonutChart({
@@ -30,6 +31,7 @@ export function DonutChart({
   retirementPercent,
   taxPercent,
   compact = false,
+  centerTitle = 'Annual CTC',
 }: DonutChartProps) {
   const [hovered, setHovered] = useState<Segment['key'] | null>(null);
 
@@ -152,7 +154,7 @@ export function DonutChart({
               maxWidth: compact ? '84px' : '120px',
             }}
           >
-            {activeSegment ? (compact ? activeSegment.shortLabel : activeSegment.label) : 'Annual CTC'}
+            {activeSegment ? (compact ? activeSegment.shortLabel : activeSegment.label) : centerTitle}
           </span>
           <span className="tabular-nums" style={{ fontSize: compact ? '15.5px' : '18px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
             {activeSegment ? formatINRCompact(activeSegment.value) : formatINRCompact(ctc)}
