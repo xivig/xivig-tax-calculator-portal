@@ -30,3 +30,12 @@ npm run dev
 - `npm run dev` — Start local development server
 - `npm run build` — Type-check and build production bundle (`dist/`)
 - `npm test` — Run Vitest unit test suite for the tax engine
+
+## GitHub Pages Deployment
+
+This repository includes a GitHub Actions workflow at `.github/workflows/deploy.yml` configured for Vite (`base: './'`):
+
+1. Push the `main` branch to GitHub.
+2. In your GitHub repository, open **Settings → Pages**.
+3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+4. The workflow automatically runs tests, builds `dist/`, and deploys on every push to `main`.
