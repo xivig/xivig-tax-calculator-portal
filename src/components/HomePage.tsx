@@ -492,7 +492,7 @@ export function HomePage({ lang, selectedFy, onSelectFy, onOpenCalculator }: Hom
             })}
           </div>
 
-          {/* Live Output Highlight */}
+          {/* Live Output Highlight: Tax First (Red) + Monthly In-Hand (Green) */}
           <div
             style={{
               background: 'var(--hero-dark-bg)',
@@ -507,23 +507,37 @@ export function HomePage({ lang, selectedFy, onSelectFy, onOpenCalculator }: Hom
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <div>
-                <div style={{ fontSize: '11.5px', color: 'var(--hero-dark-muted)', fontWeight: 600 }}>
-                  {copy.monthlyInHandLabel}
+                <div style={{ fontSize: '11.5px', color: 'var(--hero-dark-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  {copy.newRegimeTaxLabel}
                 </div>
-                <div style={{ fontSize: '26px', fontWeight: 800, letterSpacing: '-0.02em' }}>
-                  {formatINR(previewComparison.newRegime.inHandMonthly)}
-                  <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--hero-dark-muted)' }}> / mo</span>
+                <div
+                  className="tabular-nums"
+                  style={{
+                    fontSize: '26px',
+                    fontWeight: 800,
+                    letterSpacing: '-0.02em',
+                    color: previewComparison.newRegime.totalTax === 0 ? '#34d399' : '#f87171',
+                  }}
+                >
+                  {formatINR(previewComparison.newRegime.totalTax)}
+                  {previewComparison.newRegime.totalTax > 0 && (
+                    <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#fca5a5', marginLeft: '6px' }}>
+                      ({formatINR(previewComparison.newRegime.monthlyTds)}/mo TDS)
+                    </span>
+                  )}
                 </div>
               </div>
               <span
+                className="tabular-nums"
                 style={{
                   fontSize: '12px',
                   fontWeight: 700,
                   padding: '5px 10px',
                   borderRadius: '999px',
                   background:
-                    previewComparison.newRegime.totalTax === 0 ? 'rgb(16 185 129 / 0.18)' : 'rgb(64 89 232 / 0.25)',
-                  color: previewComparison.newRegime.totalTax === 0 ? '#34d399' : '#c7d2fe',
+                    previewComparison.newRegime.totalTax === 0 ? 'rgb(16 185 129 / 0.18)' : 'rgb(239 68 68 / 0.2)',
+                  border: `1px solid ${previewComparison.newRegime.totalTax === 0 ? 'rgb(52 211 153 / 0.35)' : 'rgb(248 113 113 / 0.38)'}`,
+                  color: previewComparison.newRegime.totalTax === 0 ? '#34d399' : '#fca5a5',
                 }}
               >
                 {previewComparison.newRegime.totalTax === 0
@@ -542,14 +556,27 @@ export function HomePage({ lang, selectedFy, onSelectFy, onOpenCalculator }: Hom
               }}
             >
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--hero-dark-muted)' }}>{copy.newRegimeTaxLabel}</div>
-                <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--hero-dark-text)' }}>
-                  {formatINR(previewComparison.newRegime.totalTax)}
+                <div style={{ fontSize: '11px', color: 'var(--hero-dark-muted)', fontWeight: 600 }}>
+                  {copy.monthlyInHandLabel}
+                </div>
+                <div className="tabular-nums" style={{ fontSize: '17px', fontWeight: 800, color: '#34d399', marginTop: '2px' }}>
+                  {formatINR(previewComparison.newRegime.inHandMonthly)}
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#6ee7b7' }}> / mo</span>
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--hero-dark-muted)' }}>{copy.oldRegimeTaxLabel}</div>
-                <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--hero-dark-muted)' }}>
+                <div style={{ fontSize: '11px', color: 'var(--hero-dark-muted)', fontWeight: 600 }}>
+                  {copy.oldRegimeTaxLabel}
+                </div>
+                <div
+                  className="tabular-nums"
+                  style={{
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    color: previewComparison.oldRegime.totalTax === 0 ? '#34d399' : '#fca5a5',
+                    marginTop: '2px',
+                  }}
+                >
                   {formatINR(previewComparison.oldRegime.totalTax)}
                 </div>
               </div>
