@@ -1510,9 +1510,9 @@ export function App() {
                           fontWeight: 700,
                           padding: '3px 10px',
                           borderRadius: '999px',
-                          background: result.totalTax === 0 ? 'rgb(16 185 129 / 0.22)' : 'rgb(99 102 241 / 0.28)',
-                          border: `1px solid ${result.totalTax === 0 ? 'rgb(52 211 153 / 0.4)' : 'rgb(129 140 248 / 0.4)'}`,
-                          color: result.totalTax === 0 ? '#6ee7b7' : '#c7d2fe',
+                          background: result.totalTax === 0 ? 'rgb(16 185 129 / 0.22)' : 'rgb(239 68 68 / 0.2)',
+                          border: `1px solid ${result.totalTax === 0 ? 'rgb(52 211 153 / 0.4)' : 'rgb(248 113 113 / 0.4)'}`,
+                          color: result.totalTax === 0 ? '#6ee7b7' : '#fca5a5',
                         }}
                       >
                         {result.totalTax === 0 ? (
@@ -1526,7 +1526,7 @@ export function App() {
                     </div>
                   </div>
 
-                  {/* Dual Hero Metrics: Total Tax Payable + Monthly In-Hand */}
+                  {/* Dual Hero Metrics: Total Tax Payable (Red) + Monthly In-Hand (Green) */}
                   <div className="spotlight-metrics">
                     <div>
                       <div style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.06em' }}>
@@ -1541,19 +1541,22 @@ export function App() {
                             fontWeight: 800,
                             letterSpacing: '-0.03em',
                             lineHeight: 1.1,
-                            color: result.totalTax === 0 ? '#34d399' : '#ffffff',
+                            color: result.totalTax === 0 ? '#34d399' : '#f87171',
                           }}
                         >
                           {result.totalTax >= 1_00_000 ? formatINRCompact(result.totalTax) : formatINR(result.totalTax)}
                         </span>
                         {result.totalTax >= 1_00_000 && (
-                          <span className="tabular-nums" style={{ fontSize: '13.5px', fontWeight: 600, color: '#94a3b8' }}>
+                          <span className="tabular-nums" style={{ fontSize: '13.5px', fontWeight: 600, color: '#fca5a5' }}>
                             ({formatINR(result.totalTax)})
                           </span>
                         )}
                       </div>
                       <div className="tabular-nums" style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '4px' }}>
-                        TDS: <strong style={{ color: '#ffffff' }}>{formatINR(result.monthlyTds)}/mo</strong>
+                        TDS:{' '}
+                        <strong style={{ color: result.totalTax === 0 ? '#6ee7b7' : '#fca5a5' }}>
+                          {formatINR(result.monthlyTds)}/mo
+                        </strong>
                       </div>
                     </div>
 
@@ -1566,7 +1569,7 @@ export function App() {
                         <span style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>/mo</span>
                       </div>
                       <div className="tabular-nums" style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '4px' }}>
-                        Take-home share: <strong style={{ color: '#ffffff' }}>{formatPercent(result.inHandPercent, 1)}</strong>
+                        Take-home share: <strong style={{ color: '#6ee7b7' }}>{formatPercent(result.inHandPercent, 1)}</strong>
                       </div>
                     </div>
                   </div>
